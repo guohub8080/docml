@@ -1,0 +1,85 @@
+<docml>
+    <meta>
+        <author>John Doe</author>
+        <date>2024-06-01</date>
+        <time>12:00:00</time>
+        <id>example-copy</id>
+
+    </meta>
+    <body>
+        <title>示例文档</title>
+        <author>某某单位 某某某</author>
+        <block>
+            <center-title>摘要</center-title>
+            <p>这是示例文档的摘要内容。</p>
+        </block>
+        <h1>一、坚持严谨细致工作作风</h1>
+        <p>在工作中，我们要坚持严谨细致的工作作风，注重细节，确保每一项工作都做到精益求精。</p>
+        <h2>（一）以细致入微的工作态度提高工作质量。</h2>
+        <p>细致入微的工作态度是保证工作质量的重要因素。我们要认真对待每一项任务，仔细分析问题，确保每一个环节都不出差错。 <span>一是爱护设备，二是保持工作环境整洁。</span>
+        </p>
+        <h2>1.2 严格的工作流程</h2>
+        <p>严格的工作流程有助于提高工作效率和质量。我们要按照既定的流程进行工作，确保每一步都符合标准和要求。</p>
+
+    </body>
+
+    <style>
+            <body>
+                <font>
+                    <font-family>宋体</font-family>
+                    <font-size>小四</font-size>
+                </font>
+                <paragraph>
+                    <line-spacing>
+                        <rule>multy</rule>
+                        <value>1.5</value>
+                    </line-spacing>
+                    <text-align>justify</text-align>
+                    <text-indent>2字符</text-indent>
+                    <margin-top>0行</margin-top>
+                    <margin-bottom>0行</margin-bottom>
+                </paragraph>
+            </body>
+            <title>
+                <font>
+                    <font-family>方正小标宋简体</font-family>
+                    <font-size>二号</font-size>
+                </font>
+                <paragraph>
+                    <line-spacing>1.5</line-spacing>
+                    <text-align>center</text-align>
+                    <margin-top>0.5行</margin-top>
+                    <margin-bottom>0.2行</margin-bottom>
+                </paragraph>
+            </title>
+            <p>
+                <font><font-size>三号</font-size></font>
+                <paragraph>
+                    <line-spacing>
+                        <rule>multy</rule>
+                        <value>1.5</value>
+                    </line-spacing>
+                    <text-align>justify</text-align>
+                    <text-indent>2字符</text-indent>
+                    <margin-top>0行</margin-top>
+                    <margin-bottom>0行</margin-bottom>
+                </paragraph>
+            </p>
+            <h2>
+                <font>
+                    <font-family>楷体</font-family>
+                    <font-size>三号</font-size>
+                    <bold>true</bold>
+                </font>
+                <paragraph>
+                    <line-spacing>1.5</line-spacing>
+                    <text-align>left</text-align>
+                    <margin-top>0行</margin-top>
+                    <margin-bottom>0行</margin-bottom>
+                </paragraph>
+            </h2>
+            <span class="e">
+                
+            </span>
+        </style>
+</docml>
