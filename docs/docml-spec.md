@@ -137,7 +137,7 @@ docml 是一种用 **XML** 书写的**公文标记语言**，专门用于中文�
 | 类别 | 元素 | 作用 |
 | :-- | :-- | :-- |
 | 标题类 | `<title>` `<center-title>` `<h1>`~`<h4>` | 各级标题 |
-| 正文与落款 | `<p>` `<g>` `<list>` `<table>` `<image>` `<sign-off>` | 段落、块级内容与落款 |
+| 正文与落款 | `<p>` `<g>` `<sign-off>` | 段落、分组与落款 |
 
 下面分组展开。
 
@@ -193,17 +193,38 @@ docml 是一种用 **XML** 书写的**公文标记语言**，专门用于中文�
 
 ### 4.4 殾落 `<p>`
 
-正文段落，最基本的块级元素。`<p>` 内部可包含纯文本和**内联元素**（见 §4.7）。
+正文段落，最基本的块级元素。`<p>` 内部可包含纯文本和**内联元素**（见 §4.6）。
 
 ```xml
 <p>在工作中，我们要坚持严谨细致的工作作风，注重细节。</p>
 ```
 
-`<p>` 可以带 `class` 属性，用于在 `<style>` 中定向排版：
+#### 带 class 的 `<p>` = 另一个标签
+
+`<p>` 可以带 `class`，带 class 后在 `<style>` 里就是**一个独立的选择器目标**，和不带 class 的 `<p>` 互不干扰：
 
 ```xml
+<!-- 正文：选 <p> -->
+<p>这是普通正文。</p>
+
+<!-- 引用段落：选 <p class="quote">，是另一个目标 -->
 <p class="quote">引自《XX文件》的内容。</p>
 ```
+
+```xml
+<!-- style 里分别定义 -->
+<p>                          <!-- 命中不带 class 的 <p> -->
+  <paragraph><text-indent>2em</text-indent></paragraph>
+</p>
+<p class="quote">            <!-- 命中带 class="quote" 的 <p>，是独立目标 -->
+  <paragraph>
+    <text-indent>0</text-indent>
+    <margin-left>2em</margin-left>
+  </paragraph>
+</p>
+```
+
+> **带 class 的 `<p>` 相当于派生出一个新标签**。`<p>` 管"普通正文长什么样"，`<p class="quote">` 管"引用段落长什么样"，两者在 `<style>` 里各选各的，class 那个永远盖过普通 `<p>`（见 §6.4）。公文里的"正文/引用/落款行/备注行"等段落变种，都用这套机制，不必各造标签。`<h1>`~`<h4>` 等其它块级标签同理。
 
 ### 4.5 分组 `<g>`
 
@@ -273,9 +294,33 @@ docml 是一种用 **XML** 书写的**公文标记语言**，专门用于中文�
 >
 > `<br/>` 用的是**软换行**：断行不断段。换句话说，它把一个逻辑段落"折"成多个视觉行，但段落的属性（缩进、行距、对齐）和它作为一个整体的语义都不变。这正是 Word 软回车（手动换行符）的行为。
 
-#### 语义内联（计划中）
+#### 用 `<span class>` 实现强调、下划线等
 
-为覆盖公文常见的局部强调，计划内建几个语义内联标签：`<strong>`（强调/加粗）、`<em>`（着重）、`<underline>`（下划线）、`<code>`（等宽体）。它们的默认渲染由样式系统决定，也可在 `<style>` 覆盖。
+docml **不单独定义** `<strong>`/`<em>`/`<underline>` 等强调标签——它们本质都是"带不同 class 的 `<span>`"，靠 `<style>` 赋予样式。所谓"加粗""下划线""着重"，就是给 `<span>` 挂个 class，再在 `<style>` 里给这个 class 定字体属性：
+
+```xml
+<!-- 正文里用 -->
+<p>本通知自<span class="strong">发布之日起执行</span>，请各单位
+<span class="underline">务必按时落实</span>。</p>
+```
+
+```xml
+<!-- style 里定义这些 class 长什么样 -->
+<span class="strong">
+  <font><bold>true</bold></font>          <!-- 强调 = 加粗 -->
+</span>
+<span class="underline">
+  <font><underline>true</underline></font> <!-- 下划线 -->
+</span>
+<span class="key">
+  <font>
+    <bold>true</bold>
+    <color>#CC0000</color>                <!-- 关键词 = 加粗+红色 -->
+  </font>
+</span>
+```
+
+> 这是 docml 的核心模型：**少量基础标签 + class 派生变体**，靠 `<style>` 撑起一切。强调、着重、引用、关键词……这些语义上的"变种"，不必各造一个标签，全部由 `<span class="名字">` 承载，class 名自由取，样式自由定。`<p>`、`<h1>` 等块级标签同理（见 §4.4）。
 
 ### 4.7 落款 `<sign-off>`
 
@@ -294,26 +339,6 @@ docml 是一种用 **XML** 书写的**公文标记语言**，专门用于中文�
 | `<date>` | 成文日期 | 纯文本，习惯写"2024年6月1日" |
 
 > 落款通常**右对齐**，单位在上、日期在下。具体位置由 `<style>` 控制。
-
-### 4.8 列表 / 表格 / 图片（计划中）
-
-为覆盖公文中的列举、数据、配图，计划内建：
-
-```xml
-<list type="ordered">              <!-- type: ordered(默认) / unordered -->
-  <item>第一项内容。</item>
-  <item>第二项内容。</item>
-</list>
-
-<table>                            <!-- 沿用 HTML 表格模型 -->
-  <tr><th>单位</th><th>数量</th></tr>
-  <tr><td>甲单位</td><td>10</td></tr>
-</table>
-
-<image src="chart.png" alt="汛期水位图"/>
-```
-
-> 这些尚未定稿，后续版本补充完整属性。
 
 ---
 
@@ -417,6 +442,8 @@ docml 是一种用 **XML** 书写的**公文标记语言**，专门用于中文�
 | 标签选择器 | `<body>` `<title>` `<p>` `<h1>` | 该标签的所有实例 |
 | 类选择器 | `<p class="quote">`、`<span class="emphasis">` | 带 `class="..."` 的对应标签 |
 
+> **class 派生变体**：同一个标签带不同 class，在 `<style>` 里就是不同的选择器目标。`<p>` 和 `<p class="quote">` 各选各的，互不干扰；带 class 的盖过不带的（见 §6.4）。这意味着 docml 不必为"引用段落""备注行""关键词"等变种各造一个标签——**基础标签 + class 就能派生出任意变体**，样式全靠 `<style>` 撑。这是 docml 用少量标签覆盖丰富排版的核心机制（详见 §4.4、§4.6）。
+
 ### 6.2 字体 `<font>`
 
 ```xml
@@ -426,6 +453,8 @@ docml 是一种用 **XML** 书写的**公文标记语言**，专门用于中文�
   <font-size>小四</font-size>
   <bold>true</bold>
   <italic>false</italic>
+  <underline>false</underline>
+  <strike>false</strike>
   <color>#000000</color>
 </font>
 ```
@@ -437,6 +466,8 @@ docml 是一种用 **XML** 书写的**公文标记语言**，专门用于中文�
 | `<font-size>` | 字号 | 中文字号名（见附录 A）或磅（裸数字） | `小四` |
 | `<bold>` | 加粗 | `true`/`false` | `false` |
 | `<italic>` | 斜体 | `true`/`false` | `false` |
+| `<underline>` | 下划线 | `true`/`false` | `false` |
+| `<strike>` | 删除线 | `true`/`false` | `false` |
 | `<color>` | 颜色 | `#RRGGBB` 或颜色名 | `#000000` |
 
 **字体族分中西文**：中英混排时，同一段文字里的中文和西文通常要用不同字体（如中文宋体、西文 Times New Roman）。docml 把字体族拆成两个：
@@ -874,10 +905,7 @@ docml 的长度统一用以下单位语法（1 磅 = 1/72 英寸，A4 页面高 
 | `<span>` | 内联 | 段内局部样式标记（仅限块级元素内嵌套，可裸用） |
 | `<br/>` | 内联 | 软换行（段内断行，不分段） |
 | `<sign-off>` | 落款 | 落款（含 `<org>` `<date>`） |
-| `<list>` | 正文 | 列表（计划中） |
-| `<table>` | 正文 | 表格（计划中） |
-| `<image>` | 正文 | 图片（计划中） |
 
 ---
 
-> **本规范状态**：v0.1，初稿。标签体系对标 GB/T 9704-2012；标"计划中"的元素（列表/表格/图片/语义内联/行内样式）尚未定稿，后续版本补充。解析流水线与 DocIR 数据模型另见 `docml-pipeline.md`（待写）。
+> **本规范状态**：v0.1，初稿。docml 聚焦纯文字公文排版；强调、下划线等局部样式由 `<span class>` + `<style>` 实现，不单设标签。列表/表格/图片暂不支持，未来版本视需求扩展。解析流水线与 DocIR 数据模型另见 `docml-pipeline.md`（待写）。
