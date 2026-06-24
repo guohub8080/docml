@@ -12,7 +12,7 @@ docml 是一种用 **XML** 书写的**公文标记语言**，专门用于中文�
 
 - **结构语义化、对标国标**：标签对应《党政机关公文格式》（GB/T 9704-2012）的主体与落款要素，让一份 docml 文档天然就是一份"符合公文规范"的公文。
 - **纯内容、排版独立**：内容写在 `<body>`，排版交给 `<style>`。同一份内容，套不同样式就能输出红头文件、白头文件、内部简报。
-- **中文友好**：原生支持中文字号名（二号、三号、小四）、中文字符缩进（2字符）、行单位行距（0行、1.5行）等中文公文专属单位，作者按习惯写，换算交给引擎。
+- **中文友好**：原生支持中文字号名（二号、三号、小四），以及 `em`（字符）、`L`（行）、磅等简练的单位语法，作者按习惯写，换算交给引擎。
 - **人 & 机器 & AI 都好读**：写起来像写公文，结构上又是规范的 XML，解析无歧义，便于 AI 生成与分析。
 
 ---
@@ -417,7 +417,7 @@ docml 是一种用 **XML** 书写的**公文标记语言**，专门用于中文�
 | :-- | :-- | :-- | :-- |
 | `<font-family-zh>` | 东亚文字字体 | 中文字体名 | `宋体` |
 | `<font-family-en>` | 西文字体 | 西文字体名（`Times New Roman`/`Arial`…） | `Times New Roman` |
-| `<font-size>` | 字号 | 中文字号名（见附录 A）或 pt/px 值 | `小四` |
+| `<font-size>` | 字号 | 中文字号名（见附录 A）或磅（裸数字） | `小四` |
 | `<bold>` | 加粗 | `true`/`false` | `false` |
 | `<italic>` | 斜体 | `true`/`false` | `false` |
 | `<color>` | 颜色 | `#RRGGBB` 或颜色名 | `#000000` |
@@ -437,6 +437,17 @@ docml 是一种用 **XML** 书写的**公文标记语言**，专门用于中文�
 
 ### 6.3 段落 `<paragraph>`
 
+段落属性涉及多种长度，docml 统一用以下**单位语法**（全文一致，不限于本节）：
+
+| 写法 | 含义 | 例 |
+| :-- | :-- | :-- |
+| `Nem` | 字符（N 个字符宽） | `2em` |
+| 裸数字 | 磅 | `2` = 2 磅 |
+| `NL` | 行 | `0.5L` = 半行 |
+| `Ncm` / `Nmm` | 厘米 / 毫米（仅页边距用，见 §7.3） | `2.54cm` / `28mm` |
+
+> `em` 依赖当前字号：三号（16 磅）下 `2em` = 32 磅；小四（12 磅）下 `2em` = 24 磅。docml 按当前生效字号动态计算。
+
 ```xml
 <paragraph>
   <line-spacing>
@@ -444,21 +455,45 @@ docml 是一种用 **XML** 书写的**公文标记语言**，专门用于中文�
     <value>1.5</value>
   </line-spacing>
   <text-align>justify</text-align>
-  <text-indent>2字符</text-indent>
-  <margin-top>0行</margin-top>
-  <margin-bottom>0行</margin-bottom>
+  <text-indent>2em</text-indent>
+  <hanging-indent>1.5em</hanging-indent>
+  <margin-top>0L</margin-top>
+  <margin-bottom>0L</margin-bottom>
 </paragraph>
 ```
 
 | 属性 | 含义 | 取值 / 单位 | 缺省 |
 | :-- | :-- | :-- | :-- |
 | `<text-align>` | 对齐 | `left`/`center`/`right`/`justify` | `justify`（正文）/ `center`（标题） |
-| `<text-indent>` | 首行缩进 | `N字符` 或 pt/px | `2字符`（正文） |
-| `<line-spacing>` | 行距 | 见 §6.3.1 | `1.5`倍 |
-| `<margin-top>` | 段前距 | `N行` 或 pt/px | `0行` |
-| `<margin-bottom>` | 段后距 | `N行` 或 pt/px | `0行` |
+| `<text-indent>` | 首行缩进 | `Nem` 或磅 | `2em`（正文） |
+| `<hanging-indent>` | 悬挂缩进 | `Nem` 或磅 | `0`（不悬挂） |
+| `<line-spacing>` | 行距 | 见 §6.3.2 | `1.5`倍 |
+| `<margin-top>` | 段前距 | `NL` 或磅 | `0L` |
+| `<margin-bottom>` | 段后距 | `NL` 或磅 | `0L` |
 
-#### 6.3.1 行距 `<line-spacing>` 的两种写法
+#### 6.3.1 首行缩进与悬挂缩进
+
+首行缩进 `<text-indent>` 让段落**第一行**比其余行多缩进；悬挂缩进 `<hanging-indent>` 正相反，让**第一行之外**的行比第一行多缩进（即首行"挂"在左、后续行缩进）。
+
+```xml
+<!-- 普通正文：首行缩进 2 字符 -->
+<text-indent>2em</text-indent>
+
+<!-- 悬挂缩进：首行顶格，后续行缩进 1.5 字符（常见于列表项、引用条目） -->
+<text-indent>0</text-indent>
+<hanging-indent>1.5em</hanging-indent>
+```
+
+| | 首行缩进 | 悬挂缩进 |
+| :-- | :-- | :-- |
+| 谁多缩进 | 第一行 | 第一行之外的行 |
+| 第一行位置 | 缩进 | 顶格 |
+| 后续行位置 | 顶格 | 缩进 |
+| 适合 | 正文（首行空两格） | 列表项、编号条目、引用 |
+
+> 两者通常**只用其一**。若同时声明，首行 = 悬挂缩进值 − 首行缩进值（可正可负，对应 Word 的 `firstLineChars` / `hangingChars` 关系）。
+
+#### 6.3.2 行距 `<line-spacing>` 的两种写法
 
 行距在 docml 里有**两种等价写法**，对应 Word 的两种行距规则：
 
@@ -474,8 +509,8 @@ docml 是一种用 **XML** 书写的**公文标记语言**，专门用于中文�
 | `<rule>` | 含义 | `<value>` 单位 |
 | :-- | :-- | :-- |
 | `multy` | 多倍行距 | 倍数（`1.5` = 1.5 倍） |
-| `exact` | 固定值 | pt（`28pt`） |
-| `atLeast` | 最小值 | pt |
+| `exact` | 固定值 | 磅（裸数字，如 `28`） |
+| `atLeast` | 最小值 | 磅（裸数字） |
 
 **写法二：紧凑式（仅多倍行距）**
 
@@ -485,7 +520,7 @@ docml 是一种用 **XML** 书写的**公文标记语言**，专门用于中文�
 
 > 紧凑式等价于 `<rule>multy</rule><value>1.5</value>`，只适用于多倍行距。需要固定值/最小值时必须用展开式。
 
-> **公文的行距约定**：GB/T 9704 规定正文一般"每面 22 行，每行 28 字"，实操中常用**固定值 28pt** 或 **多倍 1.5**。docml 两种都支持，按需选。
+> **公文的行距约定**：GB/T 9704 规定正文一般"每面 22 行，每行 28 字"，实操中常用**固定值 28 磅** 或 **多倍 1.5**。docml 两种都支持，按需选。
 
 ### 6.4 样式优先级
 
@@ -540,10 +575,10 @@ docml 一份文档**只有一个版面**：所有页共用同一套纸张、边�
   <size>A4</size>
   <orientation>portrait</orientation>
   <margin>
-    <top>2.54厘米</top>
-    <bottom>2.54厘米</bottom>
-    <left>3.18厘米</left>
-    <right>3.18厘米</right>
+    <top>2.54cm</top>
+    <bottom>2.54cm</bottom>
+    <left>3.18cm</left>
+    <right>3.18cm</right>
   </margin>
   <page-number>
     <show>true</show>
@@ -571,26 +606,26 @@ docml 一份文档**只有一个版面**：所有页共用同一套纸张、边�
 
 ```xml
 <margin>
-  <top>2.54厘米</top>
-  <bottom>2.54厘米</bottom>
-  <left>3.18厘米</left>
-  <right>3.18厘米</right>
+  <top>2.54cm</top>
+  <bottom>2.54cm</bottom>
+  <left>3.18cm</left>
+  <right>3.18cm</right>
 </margin>
 ```
 
 | 子元素 | 含义 | 缺省（普通 Word） |
 | :-- | :-- | :-- |
-| `<top>` | 上边距 | `2.54厘米` |
-| `<bottom>` | 下边距 | `2.54厘米` |
-| `<left>` | 左边距 | `3.18厘米` |
-| `<right>` | 右边距 | `3.18厘米` |
+| `<top>` | 上边距 | `2.54cm` |
+| `<bottom>` | 下边距 | `2.54cm` |
+| `<left>` | 左边距 | `3.18cm` |
+| `<right>` | 右边距 | `3.18cm` |
 
-支持的单位（`厘米`/`毫米`/`磅`/`像素`，见附录 A.4）：
+页边距用物理单位（`cm`/`mm`，见附录 A.1）：
 
 ```xml
-<top>1厘米</top>
-<bottom>2.5厘米</bottom>
-<left>28毫米</left>        <!-- 公文订口常用毫米 -->
+<top>1cm</top>
+<bottom>2.5cm</bottom>
+<left>28mm</left>        <!-- 公文订口常用毫米 -->
 ```
 
 > 这组缺省值就是 Word 中文版"普通"模板的默认页边距。省略整个 `<margin>` 时按这套缺省；省略其中某一项，该项也用对应缺省。
@@ -645,10 +680,10 @@ docml 一份文档**只有一个版面**：所有页共用同一套纸张、边�
   <size>A4</size>
   <orientation>portrait</orientation>
   <margin>
-    <top>2.54厘米</top>
-    <bottom>2.54厘米</bottom>
-    <left>3.18厘米</left>
-    <right>3.18厘米</right>
+    <top>2.54cm</top>
+    <bottom>2.54cm</bottom>
+    <left>3.18cm</left>
+    <right>3.18cm</right>
   </margin>
   <page-number><show>false</show></page-number>
 </page-layout>
@@ -702,7 +737,7 @@ docml 一份文档**只有一个版面**：所有页共用同一套纸张、边�
       <paragraph>
         <line-spacing><rule>multy</rule><value>1.5</value></line-spacing>
         <text-align>justify</text-align>
-        <text-indent>2字符</text-indent>
+        <text-indent>2em</text-indent>
       </paragraph>
     </body>
     <title>
@@ -724,10 +759,10 @@ docml 一份文档**只有一个版面**：所有页共用同一套纸张、边�
     <size>A4</size>
     <orientation>portrait</orientation>
     <margin>
-      <top>2.54厘米</top>
-      <bottom>2.54厘米</bottom>
-      <left>3.18厘米</left>
-      <right>3.18厘米</right>
+      <top>2.54cm</top>
+      <bottom>2.54cm</bottom>
+      <left>3.18cm</left>
+      <right>3.18cm</right>
     </margin>
     <page-number>
       <show>true</show>
@@ -744,13 +779,29 @@ docml 一份文档**只有一个版面**：所有页共用同一套纸张、边�
 
 ---
 
-## 附录 A：中文单位换算表
+## 附录 A：单位与字号
 
-docml 原生接受中文公文习惯的单位写法，导出时换算为 pt（1pt = 1/72 英寸，A4 页面高 842pt）。
+docml 的长度统一用以下单位语法（1 磅 = 1/72 英寸，A4 页面高 842 磅）：
 
-### A.1 中文字号 → pt
+### A.1 长度单位
 
-| 字号名 | pt | 用途 |
+| 写法 | 含义 | 换算 | 用途 |
+| :-- | :-- | :-- | :-- |
+| 裸数字 | 磅 | 1 磅 = 1/72 英寸 | 段间距、固定行距值、字号磅值（`2` = 2 磅） |
+| `Nem` | 字符 | `N × 当前字号` | 缩进、悬挂缩进（`2em`） |
+| `NL` | 行 | `N × 单倍行距` | 段间距（`0.5L` = 半行） |
+| `Ncm` | 厘米 | 1 厘米 = 28.35 磅 | 页边距（仅 `<page-layout>` 用） |
+| `Nmm` | 毫米 | 1 毫米 = 2.835 磅 | 页边距（公文订口 `28mm`） |
+
+> `em` 与 `L` 都依赖当前字号/行距，动态计算：
+> - `em`：小四（12 磅）下 `2em` = 24 磅；三号（16 磅）下 `2em` = 32 磅。
+> - `L`：`1L` ≈ 当前字号 × 单倍行距倍数。
+
+### A.2 中文字号 → 磅
+
+`<font-size>` 既接受裸数字（磅），也接受中文字号名（公文习惯）：
+
+| 字号名 | 磅 | 用途 |
 | :-- | :-- | :-- |
 | 初号 | 42 | 大标题 |
 | 小初 | 36 | — |
@@ -765,14 +816,7 @@ docml 原生接受中文公文习惯的单位写法，导出时换算为 pt（1p
 | 五号 | 10.5 | — |
 | 小五 | 9 | — |
 
-### A.2 字符 / 行 → pt
-
-| 写法 | 换算 | 说明 |
-| :-- | :-- | :-- |
-| `N字符` | `N × 当前字号` | 首行缩进 `2字符` = 2 × 当前字号；小四下 = 24pt |
-| `N行` | `N × 单倍行距` | 段间距 `0行` = 0pt；`1行` ≈ 当前字号 × 1.5（受行距规则影响） |
-
-> `N字符` 的换算依赖当前字号：小四（12pt）下 `2字符` = 24pt；三号（16pt）下 `2字符` = 32pt。docml 按当前生效字号动态计算。
+> 即 `<font-size>三号</font-size>` 与 `<font-size>16</font-size>` 等价。
 
 ### A.3 颜色
 
@@ -780,19 +824,6 @@ docml 原生接受中文公文习惯的单位写法，导出时换算为 pt（1p
 | :-- | :-- |
 | `#RRGGBB` | 十六进制，如 `#FF0000` 红 |
 | 颜色名 | `red`/`black`/`white` 等常用名 |
-
-### A.4 长度单位
-
-`<page-layout>` 的边距等物理量接受以下**中文单位**：
-
-| 写法 | 换算 | 用途 |
-| :-- | :-- | :-- |
-| `厘米` | 厘米 | 页边距等物理尺寸（`2.54厘米`） |
-| `毫米` | 毫米 | 同上，更精细（公文订口 `28毫米`） |
-| `磅` | 1 磅 = 1/72 英寸 | 字号、间距、固定行距 |
-| `像素` | 像素 | 屏幕用途，导出时按 96dpi 换算 |
-
-> 公文 GB/T 9704 的天头（上边距）`37毫米`、订口（左边距）`28毫米` 等，用 `毫米` 声明最直观。
 
 ---
 
