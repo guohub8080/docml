@@ -10,7 +10,7 @@ export default defineConfig({
       formats: ['es', 'cjs'],
     },
     rollupOptions: {
-      external: ['fast-xml-parser', 'jszip'],
+      external: ['fast-xml-parser', 'docx'],
       output: [
         {
           format: 'es',

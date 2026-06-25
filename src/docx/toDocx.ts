@@ -1,179 +1,321 @@
-// DocIR.toDocx()：手写 OOXML 序列化 + jszip 打包
-// 对应 docml-pipeline.md §6.1
+// DocIR.toDocx()：用 docx 库（dolanmiu/docx）序列化为 .docx
+// DocIR → docx 库 API → Packer.toBuffer()
 
-import JSZip from 'jszip'
-import type { Block, DocIR, InlineRun, ResolvedFont, ResolvedParagraph } from '../ir/types'
-import { escapeXml } from './escape'
+import {
+  AlignmentType,
+  Document,
+  Footer,
+  Header,
+  PageNumber,
+  Packer,
+  Paragraph,
+  TextRun,
+  convertInchesToTwip,
+  type ISectionOptions,
+} from 'docx'
+import type {
+  Block,
+  DocIR,
+  InlineRun,
+  ResolvedFont,
+  ResolvedParagraph,
+  ResolvedStyle,
+} from '../ir/types'
 
-/**
- * 把 DocIR 导出为 .docx（Uint8Array）。
- * 手写 OOXML，不引 docx 框架；打包容器用 jszip。
- */
-export async function toDocx(ir: DocIR): Promise<Uint8Array> {
-  const zip = new JSZip()
-
-  // [Content_Types].xml
-  zip.file('[Content_Types].xml', CONTENT_TYPES)
-  // 关系
-  zip.file('_rels/.rels', ROOT_RELS)
-  zip.folder('word')!.file('_rels/document.xml.rels', DOC_RELS)
-  // 文档主体
-  zip.file('word/document.xml', buildDocumentXml(ir))
-
-  return zip.generateAsync({ type: 'uint8array' })
+/** 磅 → docx 的半磅字号 */
+function halfPts(pt: number): number {
+  return Math.round(pt * 2)
 }
 
-/** 生成 word/document.xml */
-function buildDocumentXml(ir: DocIR): string {
-  const bodyXml = ir.body.map(b => blockToXml(b, ir)).join('\n')
-
-  // sectPr：页面设置
-  const sectPr = buildSectPr(ir)
-
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-  <w:body>
-${bodyXml}
-    ${sectPr}
-  </w:body>
-</w:document>`
+/** 磅 → twips（1 磅 = 20 twips） */
+function ptsToTwips(pt: number): number {
+  return Math.round(pt * 20)
 }
 
-/** Block → OOXML */
-function blockToXml(block: Block, ir: DocIR): string {
-  switch (block.kind) {
-    case 'title':
-    case 'center-title':
-    case 'heading':
-    case 'paragraph': {
-      // 这些都渲染为 <w:p>
-      const runs = block.kind === 'paragraph'
-        ? block.runs.map(r => runToXml(r, block.resolvedStyle.font)).join('')
-        : textRun(block.text, builtinFontFor(block, ir))
-      const pPr = block.kind === 'paragraph'
-        ? paragraphProps(block.resolvedStyle.paragraph)
-        : ''
-      return `    <w:p>${pPr}${runs}</w:p>`
-    }
-    case 'sign-off': {
-      // 落款：单位行 + 日期行，右对齐
-      const lines = [
-        block.org,
-        block.date,
-      ].filter(Boolean) as string[]
-      const runs = lines
-        .map(t => textRun(t, { fontFamilyZh: '宋体', fontFamilyEn: 'Times New Roman', fontSize: 12, bold: false, italic: false, underline: false, strike: false, color: '#000000' }))
-        .map(r => `<w:p><w:pPr><w:jc w:val="right"/></w:pPr>${r}</w:p>`)
-        .join('\n    ')
-      return `    ${runs}`
-    }
-    case 'group':
-      // g 透明：子块依次输出
-      return block.children.map(c => blockToXml(c, ir)).join('\n')
-    case 'remark':
-      // remark 不渲染
-      return ''
+/** ResolvedFont → docx TextRun 的字体参数 */
+function fontToRunProps(font: ResolvedFont) {
+  return {
+    font: {
+      ascii: font.fontFamilyEn,
+      hAnsi: font.fontFamilyEn,
+      eastAsia: font.fontFamilyZh,
+    },
+    size: halfPts(font.fontSize),
+    bold: font.bold,
+    italics: font.italic,
+    underline: font.underline ? {} : undefined,
+    strike: font.strike,
+    color: font.color.replace('#', ''),
   }
 }
 
-/** InlineRun → OOXML */
-function runToXml(run: InlineRun, parentFont: ResolvedFont): string {
-  switch (run.kind) {
-    case 'text':
-      return textRun(run.text, parentFont)
-    case 'span':
-      return textRun(run.text, run.resolvedStyle.font)
-    case 'br':
-      return `<w:r><w:br/></w:r>`
+/** 把段落的 textAlign 映射到 docx AlignmentType */
+function alignToType(align: ResolvedParagraph['textAlign']): (typeof AlignmentType)[keyof typeof AlignmentType] {
+  switch (align) {
+    case 'left':
+      return AlignmentType.LEFT
+    case 'center':
+      return AlignmentType.CENTER
+    case 'right':
+      return AlignmentType.RIGHT
+    default:
+      return AlignmentType.JUSTIFIED
   }
 }
 
-/** 文本 run（含字体属性） */
-function textRun(text: string, font: ResolvedFont): string {
-  const rPr = fontProps(font)
-  return `<w:r>${rPr}<w:t xml:space="preserve">${escapeXml(text)}</w:t></w:r>`
-}
-
-/** 字号：磅 → OOXML 半磅（sz 单位是半磅，12pt = 24） */
-function fontProps(font: ResolvedFont): string {
-  const parts: string[] = []
-  parts.push(
-    `<w:rPr><w:rFonts w:eastAsia="${font.fontFamilyZh}" w:ascii="${font.fontFamilyEn}" w:hAnsi="${font.fontFamilyEn}"/>`,
-  )
-  parts.push(`<w:sz w:val="${Math.round(font.fontSize * 2)}"/>`)
-  parts.push(`<w:szCs w:val="${Math.round(font.fontSize * 2)}"/>`)
-  if (font.bold) parts.push(`<w:b/>`)
-  if (font.italic) parts.push(`<w:i/>`)
-  if (font.underline) parts.push(`<w:u w:val="single"/>`)
-  if (font.strike) parts.push(`<w:strike/>`)
-  parts.push(`<w:color w:val="${font.color.replace('#', '').toUpperCase()}"/>`)
-  parts.push(`</w:rPr>`)
-  return parts.join('')
-}
-
-/** 段落属性 */
-function paragraphProps(p: ResolvedParagraph): string {
-  const parts: string[] = ['<w:pPr>']
-  parts.push(`<w:jc w:val="${p.textAlign}"/>`)
-  // 缩进：首行/悬挂（twips，1 磅 = 20 twips）
-  if (p.textIndent !== 0 || p.hangingIndent !== 0) {
-    const indParts: string[] = []
-    if (p.textIndent > 0) indParts.push(`w:firstLine="${Math.round(p.textIndent * 20)}"`)
-    if (p.hangingIndent > 0) indParts.push(`w:hanging="${Math.round(p.hangingIndent * 20)}"`)
-    parts.push(`<w:ind ${indParts.join(' ')}/>`)
-  }
-  // 行距 + 段前段后（twips，1 磅 = 20 twips）
+/** 行距 rule → docx LineRuleType */
+function lineSpacingToDocx(p: ResolvedParagraph) {
   const ls = p.lineSpacing
-  const spacingAttrs: string[] = []
+  const out: { line: number; lineRule: string; before?: number; after?: number } = {
+    line: 0,
+    lineRule: '',
+  }
   if (ls.rule === 'multy') {
-    spacingAttrs.push(`w:line="${Math.round(ls.value * 240)}"`, 'w:lineRule="auto"')
+    // 多倍行距：line 单位是 1/240（240 = 单倍）
+    out.line = Math.round(ls.value * 240)
+    out.lineRule = 'auto'
   } else if (ls.rule === 'exact') {
-    spacingAttrs.push(`w:line="${Math.round(ls.value * 20)}"`, 'w:lineRule="exact"')
+    out.line = ptsToTwips(ls.value)
+    out.lineRule = 'exact'
   } else {
-    spacingAttrs.push(`w:line="${Math.round(ls.value * 20)}"`, 'w:lineRule="atLeast"')
+    out.line = ptsToTwips(ls.value)
+    out.lineRule = 'atLeast'
   }
-  if (p.marginTop !== 0) spacingAttrs.push(`w:before="${Math.round(p.marginTop * 20)}"`)
-  if (p.marginBottom !== 0) spacingAttrs.push(`w:after="${Math.round(p.marginBottom * 20)}"`)
-  parts.push(`<w:spacing ${spacingAttrs.join(' ')}/>`)
-  parts.push('</w:pPr>')
-  return parts.join('')
+  if (p.marginTop !== 0) out.before = ptsToTwips(p.marginTop)
+  if (p.marginBottom !== 0) out.after = ptsToTwips(p.marginBottom)
+  return out
 }
 
-/** 节属性（页面设置） */
-function buildSectPr(ir: DocIR): string {
+/** 缩进 → docx indent（twips） */
+function indentToDocx(p: ResolvedParagraph) {
+  const ind: { firstLine?: number; hanging?: number } = {}
+  if (p.textIndent > 0) ind.firstLine = ptsToTwips(p.textIndent)
+  if (p.hangingIndent > 0) ind.hanging = ptsToTwips(p.hangingIndent)
+  return Object.keys(ind).length > 0 ? ind : undefined
+}
+
+/** 把 InlineRun[] 翻译成 docx TextRun[] */
+function runsToTextRuns(runs: InlineRun[], parentFont: ResolvedFont): TextRun[] {
+  const out: TextRun[] = []
+  for (const run of runs) {
+    switch (run.kind) {
+      case 'text':
+        out.push(new TextRun({ text: run.text, ...fontToRunProps(parentFont) }))
+        break
+      case 'span':
+        out.push(new TextRun({ text: run.text, ...fontToRunProps(run.resolvedStyle.font) }))
+        break
+      case 'br':
+        // docx 库用 TextRun 的 break 或单独的 break；这里用带 break 的空 run
+        out.push(new TextRun({ text: '', break: 1 }))
+        break
+    }
+  }
+  return out
+}
+
+/** 一个带样式的段落（用于 title/heading/带 resolvedStyle 的段落） */
+function styledParagraph(text: string, style: ResolvedStyle): Paragraph {
+  return new Paragraph({
+    alignment: alignToType(style.paragraph.textAlign),
+    spacing: lineSpacingToDocx(style.paragraph),
+    indent: indentToDocx(style.paragraph),
+    children: [new TextRun({ text, ...fontToRunProps(style.font) })],
+  })
+}
+
+/** Block[] → Paragraph[] */
+function blocksToParagraphs(blocks: Block[], ir: DocIR): Paragraph[] {
+  const out: Paragraph[] = []
+  for (const block of blocks) {
+    switch (block.kind) {
+      case 'title':
+      case 'center-title': {
+        // 主标题：居中、二号（用内置默认，v0.1 简化）
+        out.push(styledParagraph(block.text, defaultTitleStyle()))
+        break
+      }
+      case 'heading': {
+        out.push(styledParagraph(block.text, defaultHeadingStyle(block.level)))
+        break
+      }
+      case 'paragraph': {
+        out.push(
+          new Paragraph({
+            alignment: alignToType(block.resolvedStyle.paragraph.textAlign),
+            spacing: lineSpacingToDocx(block.resolvedStyle.paragraph),
+            indent: indentToDocx(block.resolvedStyle.paragraph),
+            children: runsToTextRuns(block.runs, block.resolvedStyle.font),
+          }),
+        )
+        break
+      }
+      case 'group': {
+        // g 透明：子块直接展开
+        out.push(...blocksToParagraphs(block.children, ir))
+        break
+      }
+      case 'sign-off': {
+        // 落款：单位行 + 日期行，右对齐
+        const font: ResolvedFont = {
+          fontFamilyZh: '宋体',
+          fontFamilyEn: 'Times New Roman',
+          fontSize: 12,
+          bold: false,
+          italic: false,
+          underline: false,
+          strike: false,
+          color: '#000000',
+        }
+        if (block.org) {
+          out.push(
+            new Paragraph({
+              alignment: AlignmentType.RIGHT,
+              children: [new TextRun({ text: block.org, ...fontToRunProps(font) })],
+            }),
+          )
+        }
+        if (block.date) {
+          out.push(
+            new Paragraph({
+              alignment: AlignmentType.RIGHT,
+              children: [new TextRun({ text: block.date, ...fontToRunProps(font) })],
+            }),
+          )
+        }
+        break
+      }
+      case 'remark':
+        // remark 不渲染
+        break
+    }
+  }
+  return out
+}
+
+// ---------- 页面设置 ----------
+
+const PAPER_SIZE_TWIPS: Record<string, { width: number; height: number }> = {
+  A4: { width: 11906, height: 16838 },
+  A3: { width: 16838, height: 23811 },
+}
+
+function buildSection(ir: DocIR): ISectionOptions {
   const { pageLayout } = ir
-  // A4 纸张尺寸（twips）：宽 11906，高 16838
-  const sizeMap: Record<string, [number, number]> = {
-    A4: [11906, 16838],
-    A3: [16838, 23811],
-  }
-  const [w0, h0] = sizeMap[pageLayout.size] ?? sizeMap.A4
-  const [pw, ph] = pageLayout.orientation === 'landscape' ? [h0, w0] : [w0, h0]
+  const size = PAPER_SIZE_TWIPS[pageLayout.size] ?? PAPER_SIZE_TWIPS.A4
+  const dims =
+    pageLayout.orientation === 'landscape'
+      ? { width: size.height, height: size.width }
+      : { width: size.width, height: size.height }
   const m = pageLayout.margin
-  return `<w:sectPr>
-      <w:pgSz w:w="${pw}" w:h="${ph}"/>
-      <w:pgMar w:top="${Math.round(m.top * 20)}" w:right="${Math.round(m.right * 20)}" w:bottom="${Math.round(m.bottom * 20)}" w:left="${Math.round(m.left * 20)}" w:header="720" w:footer="720" w:gutter="0"/>
-    </w:sectPr>`
+
+  const section: ISectionOptions = {
+    properties: {
+      page: {
+        size: { width: dims.width, height: dims.height },
+        margin: {
+          top: ptsToTwips(m.top),
+          right: ptsToTwips(m.right),
+          bottom: ptsToTwips(m.bottom),
+          left: ptsToTwips(m.left),
+        },
+      },
+    },
+    children: blocksToParagraphs(ir.body, ir),
+  }
+
+  // 页码
+  const pn = pageLayout.pageNumber
+  if (pn?.show) {
+    const footerChildren: Paragraph[] = [
+      new Paragraph({
+        alignment:
+          pn.align === 'left'
+            ? AlignmentType.LEFT
+            : pn.align === 'right'
+              ? AlignmentType.RIGHT
+              : AlignmentType.CENTER,
+        children: [
+          new TextRun({
+            children: [PageNumber.CURRENT],
+            ...(pn.font ? fontToRunProps(pn.font) : {}),
+          }),
+        ],
+      }),
+    ]
+    if (pn.position === 'bottom') {
+      section.footers = { default: new Footer({ children: footerChildren }) }
+    } else {
+      section.headers = { default: new Header({ children: footerChildren }) }
+    }
+  }
+
+  return section
 }
 
-/** 标题类临时字体（简化：v0.1 用默认，样式合并后应取 resolvedStyle） */
-function builtinFontFor(_block: Block, _ir: DocIR): ResolvedFont {
-  return { fontFamilyZh: '宋体', fontFamilyEn: 'Times New Roman', fontSize: 12, bold: false, italic: false, underline: false, strike: false, color: '#000000' }
+// ---------- 主入口 ----------
+
+export async function toDocx(ir: DocIR): Promise<Uint8Array> {
+  const doc = new Document({
+    sections: [buildSection(ir)],
+  })
+  const buffer = await Packer.toBuffer(doc)
+  return new Uint8Array(buffer)
 }
 
-// ---------- 固定的 OOXML 模板片段 ----------
+// ---------- 标题/heading 的样式（v0.1 简化：内置默认） ----------
+// TODO: 后续应从 s3 的 resolvedStyle 取，而非这里硬编码
 
-const CONTENT_TYPES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
-  <Default Extension="xml" ContentType="application/xml"/>
-  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
-</Types>`
+function defaultTitleStyle(): ResolvedStyle {
+  return {
+    font: {
+      fontFamilyZh: '方正小标宋简体',
+      fontFamilyEn: 'Times New Roman',
+      fontSize: 22, // 二号
+      bold: false,
+      italic: false,
+      underline: false,
+      strike: false,
+      color: '#000000',
+    },
+    paragraph: {
+      textAlign: 'center',
+      textIndent: 0,
+      hangingIndent: 0,
+      lineSpacing: { rule: 'multy', value: 1.5 },
+      marginTop: 0,
+      marginBottom: 0,
+    },
+  }
+}
 
-const ROOT_RELS = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
-</Relationships>`
-
-const DOC_RELS = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"/>`
+function defaultHeadingStyle(level: 1 | 2 | 3 | 4): ResolvedStyle {
+  // h1 黑体三号、h2 楷体三号、h3 仿宋三号加粗、h4 仿宋三号
+  const fontMap: Record<number, { zh: string; bold: boolean }> = {
+    1: { zh: '黑体', bold: false },
+    2: { zh: '楷体', bold: false },
+    3: { zh: '仿宋', bold: true },
+    4: { zh: '仿宋', bold: false },
+  }
+  const f = fontMap[level]
+  return {
+    font: {
+      fontFamilyZh: f.zh,
+      fontFamilyEn: 'Times New Roman',
+      fontSize: 16, // 三号
+      bold: f.bold,
+      italic: false,
+      underline: false,
+      strike: false,
+      color: '#000000',
+    },
+    paragraph: {
+      textAlign: 'left',
+      textIndent: 0,
+      hangingIndent: 0,
+      lineSpacing: { rule: 'multy', value: 1.5 },
+      marginTop: 0,
+      marginBottom: 0,
+    },
+  }
+}

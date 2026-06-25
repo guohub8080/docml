@@ -62,5 +62,5 @@ src/
 - **Vite + Rollup**，`preserveModules: true`，每个源文件在 dist 中保持独立模块
 - **双格式**：ESM (`dist/esm/*.mjs`) + CJS (`dist/cjs/*.cjs`)
 - **类型**：`tsc --emitDeclarationOnly` 输出到 `dist/types/`
-- **外部依赖**：`fast-xml-parser`（XML 解析）、`jszip`（docx 打包）
-- **不引 docx 框架**：OOXML 手写，控制力最强、包最小
+- **外部依赖**：`fast-xml-parser`（XML 解析）、`docx`（docx 生成，dolanmiu/docx 库）
+- **导出用 docx 库**：能用优秀轮子就不造——OOXML 规范数千页，手写不现实；IR 仍手写（核心价值），导出层用库

@@ -28,7 +28,7 @@ XML 字符串
    ▼
 DocIR
    │
-   ├── toDocx()  → .docx 文件（手写 OOXML + jszip，不引 docx 框架）
+   ├── toDocx()  → .docx 文件（用 docx 库，dolanmiu/docx）
    └── toPdf()   → .pdf 文件（计划中）
 ```
 
@@ -296,33 +296,35 @@ interface ResolvedParagraph {
 
 ### 6.1 toDocx()
 
-手写 OOXML 序列化，**不引重型 docx 框架**（如 npm `docx` 库），与 tonicml-js 手写 SMF 的哲学一致。但 docx 本质是 zip 包，打包容器依赖 **jszip**（纯 JS，Node/浏览器通用，事实标准）——这是 docml 导出唯一的运行时依赖。
+用 **docx 库**（[dolanmiu/docx](https://github.com/dolanmiu/docx)）序列化为 .docx。docx 本质是 OOXML 的 zip 包，规范体量数千页、必需文件极多——手写不现实也不可靠，直接用成熟库负责打包所有必需文件（`[Content_Types].xml`、`word/styles.xml`、`docProps/*` 等）和 OOXML 细节。
 
-> 为什么不用 docx 框架？这类库用 JS API 描述文档，但 docml 的中西文字体分流、悬挂缩进、行距三规则等 OOXML 细节未必都暴露；手写 XML 字符串控制力最强、包最小，且 IR 已经把样式合并完，导出阶段只是机械翻译。代价是要懂 OOXML。
+> 为什么用 docx 库？我们 spec 里的难点它全支持：中西文字体分流（`font: { ascii, eastAsia, hAnsi }`）、悬挂缩进（`indent: { hanging }`）、行距三规则（`spacing: { line, lineRule }`）、页边距/纸张（`section.properties`）、页眉页脚页码（`Footer`/`Header` + `PageNumber`）。能用好轮子就不造，导出层薄而可靠。
+>
+> DocIR 已经把样式合并完，导出阶段只是把 IR 机械翻译成 docx 库的 API 调用——IR 是手写的（核心价值所在），导出层用库（避免重复造轮子）。
 
-| docml 概念 | docx (OOXML) 映射 |
+| docml 概念 | docx 库 API |
 | :-- | :-- |
-| Block（paragraph/heading） | `<w:p>` |
-| InlineRun（text） | `<w:r><w:t>` |
-| `<br/>` 软换行 | `<w:r><w:br/></w:r>` |
-| ResolvedFont | `<w:rPr>`（`rFonts` 的 `eastAsia`/`ascii`、`sz`、`b`、`i`、`u`、`strike`、`color`） |
-| ResolvedParagraph | `<w:pPr>`（`jc`、`ind` 的 `firstLine`/`hanging`、`spacing`） |
-| PageLayout.size/orientation | `<w:sectPr>` 的 `pgSz` |
-| PageLayout.margin | `<w:sectPr>` 的 `pgMar` |
-| PageLayout.pageNumber | 页眉/页脚 `<w:headerReference>`/`<w:footerReference>` |
+| Block（paragraph/heading） | `new Paragraph({ children, alignment, spacing, indent })` |
+| InlineRun（text/span） | `new TextRun({ text, font, size, bold, ... })` |
+| `<br/>` 软换行 | `new TextRun({ break: 1 })` |
+| ResolvedFont | `font: { ascii, hAnsi, eastAsia }`、`size`(半磅)、`bold`、`italics`、`underline`、`strike`、`color` |
+| ResolvedParagraph | `alignment`、`indent: { firstLine, hanging }`、`spacing: { line, lineRule, before, after }` |
+| PageLayout.size/orientation | `section.properties.page.size` |
+| PageLayout.margin | `section.properties.page.margin` |
+| PageLayout.pageNumber | `footers`/`headers` + `PageNumber.CURRENT` |
 
-> 中西文字体一对一映射到 OOXML `rFonts` 的 `w:eastAsia`（`fontFamilyZh`）和 `w:ascii`/`w:hAnsi`（`fontFamilyEn`），这正是 spec §6.2 "字体族分中西文"的设计依据。
+> 中西文字体一对一映射到 docx 库的 `font.eastAsia`（`fontFamilyZh`）和 `font.ascii`/`font.hAnsi`（`fontFamilyEn`），这正是 spec §6.2 "字体族分中西文"的设计依据。文本转义由 docx 库内部处理，无需自己写 escapeXml。
 
-#### OOXML 文本转义（实现注意）
+#### 单位换算（导出层）
 
-`<w:t>` 文本节点必须正确转义，否则 Word 打开会报错或显示异常：
+docx 库的单位与 docml 内部不同，导出时换算：
 
-- **XML 标准字符** `<` `>` `&` 必须转义为 `&lt;` `&gt;` `&amp;`。
-- **首尾空白**（含中文全角空格外的半角空格、制表符）必须给 `<w:t xml:space="preserve">`，否则会被 Word 吞掉。
-- 中文全角字符（`＜`、`＞`、`＆`、全角空格）不受影响，无需转义。
-- 数字、编号里若含半角 `<>&`（技术文档、法规引用）必须处理。
-
-导出阶段应有统一的 `escapeXml(text)` 工具函数，对所有文本内容统一走一遍。
+| docml（磅） | docx 库 | 说明 |
+| :-- | :-- | :-- |
+| 字号 N 磅 | `size: N * 2` | docx 字号是半磅 |
+| 缩进/边距 N 磅 | twips `N * 20` | 1 磅 = 20 twips |
+| 多倍行距 K | `line: K * 240, lineRule: 'auto'` | 240 = 单倍 |
+| 固定/最小行距 N 磅 | `line: N * 20, lineRule: 'exact'/'atLeast'` | twips |
 
 ### 6.2 toPdf()（计划中）
 
@@ -350,7 +352,7 @@ src/
 │   ├── merge.ts              # resolveStyle()
 │   ├── units.ts              # 单位换算（em/L/磅/cm/mm + 字号名表）
 │   └── builtin.ts            # 内置默认样式
-├── docx/                     # DocIR.toDocx()：OOXML 序列化（手写）
+├── docx/                     # DocIR.toDocx()：用 docx 库（dolanmiu/docx）序列化
 └── utils/                    # StageResult / LogEntry / 位置工具
 ```
 
@@ -365,8 +367,8 @@ src/
 | 阶段数 | 5（s1–s5） | 3（s1–s3） |
 | 核心难点 | 音符原子文法 + 作用域 + 时值 | 样式合并 + 单位换算 |
 | IR 终点 | `ScoreIR` | `DocIR` |
-| 导出 | `ScoreIR.toMidiBytes()`（手写 SMF） | `DocIR.toDocx()`（手写 OOXML） |
-| 第三方依赖 | fast-xml-parser（唯一） | fast-xml-parser + jszip（导出）；pdf 导出待定 |
+| 导出 | `ScoreIR.toMidiBytes()`（手写 SMF） | `DocIR.toDocx()`（用 docx 库） |
+| 第三方依赖 | fast-xml-parser（唯一） | fast-xml-parser + docx；pdf 导出待定 |
 | 校验 | 不单列，各阶段自校验 | 单列 s2（阶段少，集中维护） |
 
 > 函数式阶段签名、`StageResult<T>`、编排器 API、失败不中断——这些**基础设施完全复用 tonicml 的设计**，只是阶段内容不同。
