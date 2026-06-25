@@ -108,7 +108,6 @@ s1 只关心"XML 合法 + 能成树"，不管标签名是否认识、属性是�
 | `<docml>` 的直接子元素只能是 meta/body/style/page-layout | error | 四块之外报错 |
 | 标签名是否在已知集合内 | error | 未知标签（拼写错误等） |
 | `<span>`/`<br/>` 是否嵌在块级元素内 | error | 内联元素不能单独在 `<body>` 直接子级（spec §4.6） |
-| `<title>` 是否最多一个 | error | spec §4.3 |
 | 标题层级是否递进 | warning | h1 后直接 h4 等（spec §4.3，警告非错误） |
 | `<sign-off>` 的子元素是否为 org/date | warning | 出现未知子元素提示 |
 
