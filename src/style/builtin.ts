@@ -47,6 +47,12 @@ export function builtinFor(tag: string): ResolvedStyle {
     style.font.fontSize = 22
     style.paragraph.textAlign = 'center'
     style.paragraph.textIndent = 0
+  } else if (tag === 'subtitle') {
+    // 副标题：楷体、三号、居中
+    style.font.fontFamilyZh = '楷体'
+    style.font.fontSize = 16
+    style.paragraph.textAlign = 'center'
+    style.paragraph.textIndent = 0
   } else if (tag.startsWith('h')) {
     // 层级标题：加粗、顶格（无首行缩进）
     style.font.bold = true

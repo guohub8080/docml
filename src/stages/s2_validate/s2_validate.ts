@@ -11,6 +11,7 @@ const TOP_LEVEL_BLOCKS = new Set(['meta', 'body', 'style', 'page-layout'])
 /** body 内合法的块级内容标签 */
 const BODY_BLOCK_TAGS = new Set([
   'title',
+  'subtitle',
   'center-title',
   'h1',
   'h2',

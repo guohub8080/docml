@@ -132,6 +132,11 @@ function blocksToParagraphs(blocks: Block[], ir: DocIR): Paragraph[] {
         out.push(styledParagraph(block.text, defaultTitleStyle()))
         break
       }
+      case 'subtitle': {
+        // 副标题：楷体、居中
+        out.push(styledParagraph(block.text, defaultSubtitleStyle()))
+        break
+      }
       case 'heading': {
         out.push(styledParagraph(block.text, defaultHeadingStyle(block.level)))
         break
@@ -270,6 +275,30 @@ function defaultTitleStyle(): ResolvedStyle {
       fontFamilyZh: '方正小标宋简体',
       fontFamilyEn: 'Times New Roman',
       fontSize: 22, // 二号
+      bold: false,
+      italic: false,
+      underline: false,
+      strike: false,
+      color: '#000000',
+    },
+    paragraph: {
+      textAlign: 'center',
+      textIndent: 0,
+      hangingIndent: 0,
+      lineSpacing: { rule: 'multiple', value: 1.5 },
+      marginTop: 0,
+      marginBottom: 0,
+    },
+  }
+}
+
+function defaultSubtitleStyle(): ResolvedStyle {
+  // 副标题：楷体、三号、居中
+  return {
+    font: {
+      fontFamilyZh: '楷体',
+      fontFamilyEn: 'Times New Roman',
+      fontSize: 16, // 三号
       bold: false,
       italic: false,
       underline: false,

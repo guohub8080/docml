@@ -250,6 +250,9 @@ function buildBlock(
     case 'title':
       return { kind: 'title', text: node.text, remark }
 
+    case 'subtitle':
+      return { kind: 'subtitle', text: node.text, remark }
+
     case 'center-title':
       return { kind: 'center-title', text: node.text, remark }
 
