@@ -10,7 +10,6 @@ import {
   Packer,
   Paragraph,
   TextRun,
-  convertInchesToTwip,
   type ISectionOptions,
 } from 'docx'
 import type {
@@ -66,9 +65,9 @@ function alignToType(align: ResolvedParagraph['textAlign']): (typeof AlignmentTy
 /** 行距 rule → docx LineRuleType */
 function lineSpacingToDocx(p: ResolvedParagraph) {
   const ls = p.lineSpacing
-  const out: { line: number; lineRule: string; before?: number; after?: number } = {
+  const out: { line: number; lineRule: 'exact' | 'atLeast' | 'auto'; before?: number; after?: number } = {
     line: 0,
-    lineRule: '',
+    lineRule: 'auto',
   }
   if (ls.rule === 'multy') {
     // 多倍行距：line 单位是 1/240（240 = 单倍）
@@ -209,7 +208,34 @@ function buildSection(ir: DocIR): ISectionOptions {
       : { width: size.width, height: size.height }
   const m = pageLayout.margin
 
-  const section: ISectionOptions = {
+  // 页码：先算好 header/footer，再一次性构造 section（属性只读，不能事后赋值）
+  const pn = pageLayout.pageNumber
+  let finalHeaders: ISectionOptions['headers']
+  let finalFooters: ISectionOptions['footers']
+
+  if (pn?.show) {
+    const pageNumPara = new Paragraph({
+      alignment:
+        pn.align === 'left'
+          ? AlignmentType.LEFT
+          : pn.align === 'right'
+            ? AlignmentType.RIGHT
+            : AlignmentType.CENTER,
+      children: [
+        new TextRun({
+          children: [PageNumber.CURRENT],
+          ...(pn.font ? fontToRunProps(pn.font) : {}),
+        }),
+      ],
+    })
+    if (pn.position === 'bottom') {
+      finalFooters = { default: new Footer({ children: [pageNumPara] }) }
+    } else {
+      finalHeaders = { default: new Header({ children: [pageNumPara] }) }
+    }
+  }
+
+  return {
     properties: {
       page: {
         size: { width: dims.width, height: dims.height },
@@ -222,35 +248,9 @@ function buildSection(ir: DocIR): ISectionOptions {
       },
     },
     children: blocksToParagraphs(ir.body, ir),
+    headers: finalHeaders,
+    footers: finalFooters,
   }
-
-  // 页码
-  const pn = pageLayout.pageNumber
-  if (pn?.show) {
-    const footerChildren: Paragraph[] = [
-      new Paragraph({
-        alignment:
-          pn.align === 'left'
-            ? AlignmentType.LEFT
-            : pn.align === 'right'
-              ? AlignmentType.RIGHT
-              : AlignmentType.CENTER,
-        children: [
-          new TextRun({
-            children: [PageNumber.CURRENT],
-            ...(pn.font ? fontToRunProps(pn.font) : {}),
-          }),
-        ],
-      }),
-    ]
-    if (pn.position === 'bottom') {
-      section.footers = { default: new Footer({ children: footerChildren }) }
-    } else {
-      section.headers = { default: new Header({ children: footerChildren }) }
-    }
-  }
-
-  return section
 }
 
 // ---------- 主入口 ----------

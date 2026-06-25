@@ -1,6 +1,8 @@
 // docml DocIR 数据模型 —— 流水线终点
 // 对应 docml-pipeline.md §5
 
+import type { LogEntry } from '../utils/types'
+
 // ---------- DocNode：s1 产出的中立 XML 树 ----------
 
 /** 对 XML 节点的中立表示（s1 产出，s2/s3 消费） */
@@ -178,9 +180,7 @@ export interface DocIR {
   styleRules: StyleRule[]
   /** 全流水线累积日志 */
   log: LogEntry[]
-  /** 导出为 docx（手写 OOXML + jszip） */
+  /** 导出为 docx（用 docx 库，dolanmiu/docx） */
   toDocx(): Promise<Uint8Array>
 }
 
-// 用 import type 避免循环
-import type { LogEntry } from '../utils/types'

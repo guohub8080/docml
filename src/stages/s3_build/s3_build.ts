@@ -6,7 +6,6 @@ import type {
   DocIR,
   DocNode,
   InlineRun,
-  LogEntry,
   Meta,
   PageLayout,
   RawFontDecl,
@@ -14,7 +13,7 @@ import type {
   ResolvedStyle,
   StyleRule,
 } from '../../ir/types'
-import { fail, log, ok, type StageResult } from '../../utils/types'
+import { fail, log, ok, type LogEntry, type StageResult } from '../../utils/types'
 import { builtinFor } from '../../style/builtin'
 import { resolveBlockStyle, resolveSpanStyle } from '../../style/merge'
 import { parseLength } from '../../style/units'
