@@ -1,8 +1,8 @@
 // docmlCompile 编排器：串联 s1 → s2 → s3
 // 对应 docml-pipeline.md §2.2
 
-import type { DocIR, LogEntry } from '../ir/types'
-import type { StageResult } from '../utils/types'
+import type { DocIR } from '../ir/types'
+import type { LogEntry, StageResult } from '../utils/types'
 import { errors, warnings } from '../utils/types'
 import { s1_parse } from './s1_parse/s1_parse'
 import { s2_validate } from './s2_validate/s2_validate'
