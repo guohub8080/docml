@@ -105,23 +105,23 @@ export function resolveBlockStyle(
     currentLineHeight: singleLineHeight(font.fontSize),
   }
 
-  // 3. 标签选择器
-  const tagRule = rules.find(r => r.selector.className === undefined && r.selector.tag === tag)
-  if (tagRule) {
-    font = mergeFont(font, tagRule.rawFont)
+  // 3. 标签选择器（按顺序叠加：link 在前、本地在后，后者盖前者）
+  const tagRules = rules.filter(r => r.selector.className === undefined && r.selector.tag === tag)
+  for (const rule of tagRules) {
+    font = mergeFont(font, rule.rawFont)
     ctx = { currentFontSize: font.fontSize, currentLineHeight: singleLineHeight(font.fontSize) }
-    paragraph = mergeParagraph(paragraph, tagRule.rawParagraph, ctx)
+    paragraph = mergeParagraph(paragraph, rule.rawParagraph, ctx)
   }
 
-  // 4. 类选择器（盖过标签，spec §6.4 绝对规则）
+  // 4. 类选择器（盖过标签，spec §6.4 绝对规则；同样按顺序叠加）
   if (className) {
-    const classRule = rules.find(
+    const classRules = rules.filter(
       r => r.selector.className === className && r.selector.tag === tag,
     )
-    if (classRule) {
-      font = mergeFont(font, classRule.rawFont)
+    for (const rule of classRules) {
+      font = mergeFont(font, rule.rawFont)
       ctx = { currentFontSize: font.fontSize, currentLineHeight: singleLineHeight(font.fontSize) }
-      paragraph = mergeParagraph(paragraph, classRule.rawParagraph, ctx)
+      paragraph = mergeParagraph(paragraph, rule.rawParagraph, ctx)
     }
   }
 
@@ -137,16 +137,16 @@ export function resolveSpanStyle(
   // 起点：继承父字体
   let font: ResolvedFont = { ...parentFont }
 
-  // 裸 <span> 标签选择器
-  const tagRule = rules.find(r => r.selector.className === undefined && r.selector.tag === 'span')
-  if (tagRule) font = mergeFont(font, tagRule.rawFont)
+  // 裸 <span> 标签选择器（按顺序叠加）
+  const tagRules = rules.filter(r => r.selector.className === undefined && r.selector.tag === 'span')
+  for (const rule of tagRules) font = mergeFont(font, rule.rawFont)
 
-  // class 选择器
+  // class 选择器（按顺序叠加）
   if (className) {
-    const classRule = rules.find(
+    const classRules = rules.filter(
       r => r.selector.className === className && r.selector.tag === 'span',
     )
-    if (classRule) font = mergeFont(font, classRule.rawFont)
+    for (const rule of classRules) font = mergeFont(font, rule.rawFont)
   }
 
   return font

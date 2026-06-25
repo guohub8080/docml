@@ -108,7 +108,7 @@ async function collectStyleRules(
       // 读文件 → 解析其 style 块 → 递归收集
       try {
         const linkedXml = await options!.readFile(href, options?.baseDir)
-        const linkedRules = await parseLinkedStyle(linkedXml, options, absPath, new Set(visited), logs)
+        const linkedRules = await parseLinkedStyle(linkedXml, options, absPath, visited, logs)
         rules.push(...linkedRules)
       } catch (e) {
         logs.push(log('error', `读取 <link href="${href}"> 失败：${(e as Error).message}`, 3, 'link'))
