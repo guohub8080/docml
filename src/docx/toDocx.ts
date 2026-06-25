@@ -127,18 +127,11 @@ function blocksToParagraphs(blocks: Block[], ir: DocIR): Paragraph[] {
   for (const block of blocks) {
     switch (block.kind) {
       case 'title':
-      case 'center-title': {
-        // 主标题：居中、二号（用内置默认，v0.1 简化）
-        out.push(styledParagraph(block.text, defaultTitleStyle()))
-        break
-      }
-      case 'subtitle': {
-        // 副标题：楷体、居中
-        out.push(styledParagraph(block.text, defaultSubtitleStyle()))
-        break
-      }
+      case 'center-title':
+      case 'subtitle':
       case 'heading': {
-        out.push(styledParagraph(block.text, defaultHeadingStyle(block.level)))
+        // 标题类：统一读 resolvedStyle（已由 s3 合并好内置默认 + style 覆盖）
+        out.push(styledParagraph(block.text, block.resolvedStyle))
         break
       }
       case 'paragraph': {
@@ -266,83 +259,3 @@ export async function toDocx(ir: DocIR): Promise<Uint8Array> {
   return new Uint8Array(buffer)
 }
 
-// ---------- 标题/heading 的样式（v0.1 简化：内置默认） ----------
-// TODO: 后续应从 s3 的 resolvedStyle 取，而非这里硬编码
-
-function defaultTitleStyle(): ResolvedStyle {
-  return {
-    font: {
-      fontFamilyZh: '方正小标宋简体',
-      fontFamilyEn: 'Times New Roman',
-      fontSize: 22, // 二号
-      bold: false,
-      italic: false,
-      underline: false,
-      strike: false,
-      color: '#000000',
-    },
-    paragraph: {
-      textAlign: 'center',
-      textIndent: 0,
-      hangingIndent: 0,
-      lineSpacing: { rule: 'multiple', value: 1.5 },
-      marginTop: 0,
-      marginBottom: 0,
-    },
-  }
-}
-
-function defaultSubtitleStyle(): ResolvedStyle {
-  // 副标题：楷体、三号、居中
-  return {
-    font: {
-      fontFamilyZh: '楷体',
-      fontFamilyEn: 'Times New Roman',
-      fontSize: 16, // 三号
-      bold: false,
-      italic: false,
-      underline: false,
-      strike: false,
-      color: '#000000',
-    },
-    paragraph: {
-      textAlign: 'center',
-      textIndent: 0,
-      hangingIndent: 0,
-      lineSpacing: { rule: 'multiple', value: 1.5 },
-      marginTop: 0,
-      marginBottom: 0,
-    },
-  }
-}
-
-function defaultHeadingStyle(level: 1 | 2 | 3 | 4): ResolvedStyle {
-  // h1 黑体三号、h2 楷体三号、h3 仿宋三号加粗、h4 仿宋三号
-  const fontMap: Record<number, { zh: string; bold: boolean }> = {
-    1: { zh: '黑体', bold: false },
-    2: { zh: '楷体', bold: false },
-    3: { zh: '仿宋', bold: true },
-    4: { zh: '仿宋', bold: false },
-  }
-  const f = fontMap[level]
-  return {
-    font: {
-      fontFamilyZh: f.zh,
-      fontFamilyEn: 'Times New Roman',
-      fontSize: 16, // 三号
-      bold: f.bold,
-      italic: false,
-      underline: false,
-      strike: false,
-      color: '#000000',
-    },
-    paragraph: {
-      textAlign: 'left',
-      textIndent: 0,
-      hangingIndent: 0,
-      lineSpacing: { rule: 'multiple', value: 1.5 },
-      marginTop: 0,
-      marginBottom: 0,
-    },
-  }
-}

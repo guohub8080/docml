@@ -143,10 +143,16 @@ export interface RawParagraphDecl {
 
 /** 块级元素 —— body 流的每一项 */
 export type Block =
-  | { kind: 'title'; text: string; remark?: string }
-  | { kind: 'subtitle'; text: string; remark?: string }
-  | { kind: 'center-title'; text: string; remark?: string }
-  | { kind: 'heading'; level: 1 | 2 | 3 | 4; text: string; remark?: string }
+  | { kind: 'title'; text: string; remark?: string; resolvedStyle: ResolvedStyle }
+  | { kind: 'subtitle'; text: string; remark?: string; resolvedStyle: ResolvedStyle }
+  | { kind: 'center-title'; text: string; remark?: string; resolvedStyle: ResolvedStyle }
+  | {
+      kind: 'heading'
+      level: 1 | 2 | 3 | 4
+      text: string
+      remark?: string
+      resolvedStyle: ResolvedStyle
+    }
   | {
       kind: 'paragraph'
       runs: InlineRun[]

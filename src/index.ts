@@ -3,7 +3,7 @@
 
 // 编译入口
 export { docmlCompile } from './stages/index'
-export type { DocmlCompiler } from './stages/index'
+export type { DocmlCompiler, CompileOptions } from './stages/index'
 
 // IR 类型
 export type {

@@ -462,6 +462,30 @@ docml **不单独定义** `<strong>`/`<em>`/`<underline>` 等强调标签——�
 | 标签选择器 | `<body>` `<title>` `<p>` `<h1>` | 该标签的所有实例 |
 | 类选择器 | `<p class="quote">`、`<span class="emphasis">` | 带 `class="..."` 的对应标签 |
 
+#### `<link>`：引用外部 style
+
+`<style>` 内可以用 `<link>` 子元素引用另一个 docml 文件的样式。被引文件可以是完整文档（取其 `<style>` 块），也可以是**只有 `<style>`、无 `<body>` 的纯样式文件**。
+
+```xml
+<style>
+  <link href="./styles/base.docml" />   <!-- 引入基线样式 -->
+  <link href="./styles/report.docml" /> <!-- 覆盖基线 -->
+  <title>...</title>                     <!-- 本地，覆盖所有 link -->
+</style>
+```
+
+| 属性 | 含义 |
+| :-- | :-- |
+| `href` | 被引 docml 文件的路径（相对当前文件） |
+
+**合并规则：按文档顺序叠加，后者盖前者。** `<link>` 和本地选择器一视同仁——先写的 link 是基线，后写的 link 覆盖它，本地选择器覆盖所有 link。
+
+**链式引用**：被 link 的文件里又可以有 `<link>`，递归解析。例如 `a → b → c`，c 的样式也会并入 a。
+
+**循环检测**：若出现 `a → b → a` 的循环，解析时检测到已访问的路径则记 error 并停止该分支递归，不无限循环。
+
+> `<link>` 需要文件系统支持。编译器接受 `readFile` 选项（见 pipeline §2.2）；未提供时，`<link>` 被忽略并记 warning（不报 error），这样纯字符串场景仍可用。
+
 > **class 派生变体**：同一个标签带不同 class，在 `<style>` 里就是不同的选择器目标。`<p>` 和 `<p class="quote">` 各选各的，互不干扰；带 class 的盖过不带的（见 §6.4）。这意味着 docml 不必为"引用段落""备注行""关键词"等变种各造一个标签——**基础标签 + class 就能派生出任意变体**，样式全靠 `<style>` 撑。这是 docml 用少量标签覆盖丰富排版的核心机制（详见 §4.4、§4.6）。
 
 #### 选择器范围：style 重现 body 的合法标签

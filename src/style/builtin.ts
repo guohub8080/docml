@@ -53,9 +53,19 @@ export function builtinFor(tag: string): ResolvedStyle {
     style.font.fontSize = 16
     style.paragraph.textAlign = 'center'
     style.paragraph.textIndent = 0
-  } else if (tag.startsWith('h')) {
-    // 层级标题：加粗、顶格（无首行缩进）
-    style.font.bold = true
+  } else if (tag === 'h1' || tag === 'h2' || tag === 'h3' || tag === 'h4') {
+    // 层级标题：三号、顶格（无首行缩进），按 level 区分字体（GB/T 9704 常见取值）
+    // h1 黑体、h2 楷体、h3 仿宋加粗、h4 仿宋
+    const fontMap: Record<string, { zh: string; bold: boolean }> = {
+      h1: { zh: '黑体', bold: false },
+      h2: { zh: '楷体', bold: false },
+      h3: { zh: '仿宋', bold: true },
+      h4: { zh: '仿宋', bold: false },
+    }
+    const f = fontMap[tag]
+    style.font.fontFamilyZh = f.zh
+    style.font.fontSize = 16 // 三号
+    style.font.bold = f.bold
     style.paragraph.textIndent = 0
   } else if (tag === 'p') {
     // 正文：首行缩进 2em（按默认字号 12pt → 24pt）

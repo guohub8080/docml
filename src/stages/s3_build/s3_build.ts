@@ -19,13 +19,19 @@ import { builtinFor } from '../../style/builtin'
 import { resolveBlockStyle, resolveSpanStyle } from '../../style/merge'
 import { parseBool, parseFontSize, parseLength } from '../../style/units'
 import { toDocx } from '../../docx/toDocx'
+import { s1_parse } from '../s1_parse/s1_parse'
 
 /**
  * s3：装配 DocNode → DocIR。
- * 三件事：①内容装配 ②样式解析 ③样式合并（含单位换算）。
+ * 三件事：①内容装配 ②样式解析（含 link 外部引用） ③样式合并（含单位换算）。
  * 上游有 error 时仍尽量产出（is_valid=false），让作者能预览。
+ *
+ * 异步：因 <link> 需读文件。
  */
-export function s3_build(prev: StageResult<DocNode>): StageResult<DocIR> {
+export async function s3_build(
+  prev: StageResult<DocNode>,
+  options?: { readFile?: (path: string, baseDir?: string) => Promise<string> | string; baseDir?: string },
+): Promise<StageResult<DocIR>> {
   const start = Date.now()
   if (!prev.result) {
     return fail(prev.log, Date.now() - start)
@@ -38,9 +44,11 @@ export function s3_build(prev: StageResult<DocNode>): StageResult<DocIR> {
   const metaNode = root.children.find(c => c.tag === 'meta')
   const meta = metaNode ? parseMeta(metaNode) : {}
 
-  // 解析 style → StyleRule[]
+  // 解析 style → StyleRule[]（含 <link> 外部引用，按文档顺序合并）
   const styleNode = root.children.find(c => c.tag === 'style')
-  const styleRules: StyleRule[] = styleNode ? parseStyleRules(styleNode) : []
+  const styleRules: StyleRule[] = styleNode
+    ? await collectStyleRules(styleNode, options, logs)
+    : []
 
   // 解析 page-layout
   const layoutNode = root.children.find(c => c.tag === 'page-layout')
@@ -62,6 +70,96 @@ export function s3_build(prev: StageResult<DocNode>): StageResult<DocIR> {
   return ok(ir, logs, Date.now() - start)
 }
 
+/**
+ * 收集 style 节点的所有规则：按文档顺序处理 <link> 和本地选择器块。
+ * 规则：后者盖前者。link 子元素和选择器子元素一视同仁，按出现顺序叠加。
+ *
+ * 递归：link 进来的文件，其 <style> 又可能有 <link>，递归解析。
+ * 循环检测：维护已访问的绝对路径集合，重复则记 error 不再递归。
+ */
+async function collectStyleRules(
+  styleNode: DocNode,
+  options: { readFile?: (path: string, baseDir?: string) => Promise<string> | string; baseDir?: string } | undefined,
+  logs: LogEntry[],
+  visited: Set<string> = new Set(),
+): Promise<StyleRule[]> {
+  const rules: StyleRule[] = []
+
+  for (const child of styleNode.children) {
+    if (child.tag === 'link') {
+      const href = child.attrs.href
+      if (!href) {
+        logs.push(log('warning', '<link> 缺少 href 属性，已忽略', 3, 'link'))
+        continue
+      }
+      if (!options?.readFile) {
+        logs.push(log('warning', `未提供 readFile，<link href="${href}"> 已忽略`, 3, 'link'))
+        continue
+      }
+
+      // 解析绝对路径用于循环检测
+      const absPath = resolvePath(href, options?.baseDir)
+      if (visited.has(absPath)) {
+        logs.push(log('error', `检测到循环引用：${href}（已访问）`, 3, 'link'))
+        continue
+      }
+      visited.add(absPath)
+
+      // 读文件 → 解析其 style 块 → 递归收集
+      try {
+        const linkedXml = await options!.readFile(href, options?.baseDir)
+        const linkedRules = await parseLinkedStyle(linkedXml, options, absPath, new Set(visited), logs)
+        rules.push(...linkedRules)
+      } catch (e) {
+        logs.push(log('error', `读取 <link href="${href}"> 失败：${(e as Error).message}`, 3, 'link'))
+      }
+    } else if (child.tag === 'font' || child.tag === 'paragraph') {
+      // 跳过（这是误放在 style 直接子级的样式声明，非选择器）
+    } else {
+      // 本地选择器块：<title> <p> <h2> <span class="x"> 等
+      const rule = parseStyleBlock(child)
+      if (rule) rules.push(rule)
+    }
+  }
+
+  return rules
+}
+
+/** 解析 link 进来的 docml 文件，提取其 <style> 块并递归收集规则 */
+async function parseLinkedStyle(
+  xml: string,
+  options: { readFile?: (path: string, baseDir?: string) => Promise<string> | string; baseDir?: string },
+  currentPath: string,
+  visited: Set<string>,
+  logs: LogEntry[],
+): Promise<StyleRule[]> {
+  // 复用 s1 解析被引文件
+  const parsed = s1_parse(xml)
+  if (!parsed.is_valid || !parsed.result) {
+    logs.push(...parsed.log)
+    return []
+  }
+  const linkedStyle = parsed.result.children.find(c => c.tag === 'style')
+  if (!linkedStyle) return []
+
+  // 被引文件的 baseDir 是它自己的目录（用于解析它的相对 link）
+  const linkedBaseDir = dirname(currentPath)
+  return collectStyleRules(linkedStyle, { ...options, baseDir: linkedBaseDir }, logs, visited)
+}
+
+/** 简化的路径解析（避免引入 path 模块依赖，保持环境无关） */
+function resolvePath(href: string, baseDir?: string): string {
+  if (!baseDir) return href
+  // 简化：baseDir + '/' + href，不去重 ./ 或 ../（够用于循环检测）
+  return `${baseDir.replace(/\/$/, '')}/${href}`
+}
+
+/** 取目录名（简化版） */
+function dirname(p: string): string {
+  const idx = p.lastIndexOf('/')
+  return idx >= 0 ? p.slice(0, idx) : ''
+}
+
 // ---------- meta 解析 ----------
 
 function parseMeta(node: DocNode): Meta {
@@ -78,21 +176,17 @@ function parseMeta(node: DocNode): Meta {
 
 // ---------- style 解析 ----------
 
-function parseStyleRules(styleNode: DocNode): StyleRule[] {
-  const rules: StyleRule[] = []
-  for (const block of styleNode.children) {
-    // 每个子块就是一个选择器：<p> / <p class="x"> / <span class="y">
-    const tag = block.tag
-    const className = block.attrs.class
-    const fontNode = block.children.find(c => c.tag === 'font')
-    const paraNode = block.children.find(c => c.tag === 'paragraph')
-    rules.push({
-      selector: { tag, className },
-      rawFont: fontNode ? parseFontDecl(fontNode) : {},
-      rawParagraph: paraNode ? parseParagraphDecl(paraNode) : {},
-    })
+/** 解析单个选择器块（<p>/<title>/<span class="x"> 等） → StyleRule */
+function parseStyleBlock(block: DocNode): StyleRule | null {
+  const tag = block.tag
+  const className = block.attrs.class
+  const fontNode = block.children.find(c => c.tag === 'font')
+  const paraNode = block.children.find(c => c.tag === 'paragraph')
+  return {
+    selector: { tag, className },
+    rawFont: fontNode ? parseFontDecl(fontNode) : {},
+    rawParagraph: paraNode ? parseParagraphDecl(paraNode) : {},
   }
-  return rules
 }
 
 function parseFontDecl(node: DocNode): Partial<RawFontDecl> {
@@ -247,25 +341,34 @@ function buildBlock(
   const remark = node.attrs.remark
 
   switch (node.tag) {
-    case 'title':
-      return { kind: 'title', text: node.text, remark }
+    case 'title': {
+      const resolvedStyle = resolveBlockStyle('title', node.attrs.class, rules, parentStyle, builtinFor('title'))
+      return { kind: 'title', text: node.text, remark, resolvedStyle }
+    }
 
-    case 'subtitle':
-      return { kind: 'subtitle', text: node.text, remark }
+    case 'subtitle': {
+      const resolvedStyle = resolveBlockStyle('subtitle', node.attrs.class, rules, parentStyle, builtinFor('subtitle'))
+      return { kind: 'subtitle', text: node.text, remark, resolvedStyle }
+    }
 
-    case 'center-title':
-      return { kind: 'center-title', text: node.text, remark }
+    case 'center-title': {
+      const resolvedStyle = resolveBlockStyle('center-title', node.attrs.class, rules, parentStyle, builtinFor('center-title'))
+      return { kind: 'center-title', text: node.text, remark, resolvedStyle }
+    }
 
     case 'h1':
     case 'h2':
     case 'h3':
-    case 'h4':
+    case 'h4': {
+      const resolvedStyle = resolveBlockStyle(node.tag, node.attrs.class, rules, parentStyle, builtinFor(node.tag))
       return {
         kind: 'heading',
         level: Number(node.tag[1]) as 1 | 2 | 3 | 4,
         text: node.text,
         remark,
+        resolvedStyle,
       }
+    }
 
     case 'p': {
       const resolvedStyle = resolveBlockStyle('p', node.attrs.class, rules, parentStyle, builtinFor('p'))

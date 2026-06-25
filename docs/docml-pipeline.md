@@ -56,8 +56,16 @@ interface StageResult<T> {
 ### 2.2 编排器 `docmlCompile`
 
 ```ts
-function docmlCompile(xml: string): DocmlCompiler
+async function docmlCompile(
+  xml: string,
+  options?: {
+    readFile?: (path: string, baseDir?: string) => Promise<string> | string
+    baseDir?: string
+  },
+): Promise<DocmlCompiler>
 ```
+
+异步：因 s3 解析 `<style><link>` 需读文件。`readFile` 由调用方提供（环境无关：Node 传 `fs.readFileSync`，浏览器传 `fetch`）；未提供时 `<link>` 记 warning 被忽略。
 
 顺序串联 s1 → s2 → s3，返回一个编译器实例，对外暴露：
 

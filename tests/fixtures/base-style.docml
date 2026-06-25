@@ -1,0 +1,13 @@
+<docml>
+    <style>
+        <title>
+            <font>
+                <font-family-zh>黑体</font-family-zh>
+                <font-size>二号</font-size>
+            </font>
+        </title>
+        <p>
+            <font><font-size>小四</font-size></font>
+        </p>
+    </style>
+</docml>
