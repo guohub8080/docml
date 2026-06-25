@@ -522,7 +522,7 @@ docml **不单独定义** `<strong>`/`<em>`/`<underline>` 等强调标签——�
 ```xml
 <paragraph>
   <line-spacing>
-    <rule>multy</rule>
+    <rule>multiple</rule>
     <value>1.5</value>
   </line-spacing>
   <text-align>justify</text-align>
@@ -572,17 +572,17 @@ docml **不单独定义** `<strong>`/`<em>`/`<underline>` 等强调标签——�
 
 ```xml
 <line-spacing>
-  <rule>multy</rule>      <!-- multy=多倍行距 / exact=固定值 -->
+  <rule>multiple</rule>      <!-- multiple=多倍行距 / exact=固定值 -->
   <value>1.5</value>
 </line-spacing>
 ```
 
 | `<rule>` | 含义 | `<value>` 单位 |
 | :-- | :-- | :-- |
-| `multy` | 多倍行距 | 倍数（`1.5` = 1.5 倍） |
+| `multiple` | 多倍行距 | 倍数（`1.5` = 1.5 倍） |
 | `exact` | 固定值 | 磅（裸数字，如 `28`） |
 
-> docml 只支持这两种行距——多倍（multy）和固定（exact），对应 Word 段落对话框里常用的两项。不设"最小值"等其它规则。
+> docml 只支持这两种行距——多倍（multiple）和固定（exact），对应 Word 段落对话框里常用的两项。不设"最小值"等其它规则。
 
 **写法二：紧凑式（仅多倍行距）**
 
@@ -590,7 +590,7 @@ docml **不单独定义** `<strong>`/`<em>`/`<underline>` 等强调标签——�
 <line-spacing>1.5</line-spacing>
 ```
 
-> 紧凑式等价于 `<rule>multy</rule><value>1.5</value>`，只适用于多倍行距。需要固定值时必须用展开式。
+> 紧凑式等价于 `<rule>multiple</rule><value>1.5</value>`，只适用于多倍行距。需要固定值时必须用展开式。
 
 > **公文的行距约定**：GB/T 9704 规定正文一般"每面 22 行，每行 28 字"，实操中常用**固定值 28 磅** 或 **多倍 1.5**。docml 两种都支持，按需选。
 
@@ -837,7 +837,7 @@ docml 一份文档**只有一个版面**：所有页共用同一套纸张、边�
         <font-size>三号</font-size>
       </font>
       <paragraph>
-        <line-spacing><rule>multy</rule><value>1.5</value></line-spacing>
+        <line-spacing><rule>multiple</rule><value>1.5</value></line-spacing>
         <text-align>justify</text-align>
         <text-indent>2em</text-indent>
       </paragraph>

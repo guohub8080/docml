@@ -69,7 +69,7 @@ function lineSpacingToDocx(p: ResolvedParagraph) {
     line: 0,
     lineRule: 'auto',
   }
-  if (ls.rule === 'multy') {
+  if (ls.rule === 'multiple') {
     // 多倍行距：line 单位是 1/240（240 = 单倍）
     out.line = Math.round(ls.value * 240)
     out.lineRule = 'auto'
@@ -280,7 +280,7 @@ function defaultTitleStyle(): ResolvedStyle {
       textAlign: 'center',
       textIndent: 0,
       hangingIndent: 0,
-      lineSpacing: { rule: 'multy', value: 1.5 },
+      lineSpacing: { rule: 'multiple', value: 1.5 },
       marginTop: 0,
       marginBottom: 0,
     },
@@ -311,7 +311,7 @@ function defaultHeadingStyle(level: 1 | 2 | 3 | 4): ResolvedStyle {
       textAlign: 'left',
       textIndent: 0,
       hangingIndent: 0,
-      lineSpacing: { rule: 'multy', value: 1.5 },
+      lineSpacing: { rule: 'multiple', value: 1.5 },
       marginTop: 0,
       marginBottom: 0,
     },

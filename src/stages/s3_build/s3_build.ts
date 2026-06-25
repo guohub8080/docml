@@ -131,11 +131,11 @@ function parseParagraphDecl(node: DocNode): Partial<RawParagraphDecl> {
   if (mt) decl.marginTop = mt
   if (mb) decl.marginBottom = mb
   if (ls) {
-    // 展开式：<line-spacing><rule>multy</rule><value>1.5</value></line-spacing>
+    // 展开式：<line-spacing><rule>multiple</rule><value>1.5</value></line-spacing>
     const rule = ls.children.find(c => c.tag === 'rule')?.text
     const value = ls.children.find(c => c.tag === 'value')?.text
     // 紧凑式：<line-spacing>1.5</line-spacing>
-    decl.lineSpacingRule = rule ?? 'multy'
+    decl.lineSpacingRule = rule ?? 'multiple'
     decl.lineSpacingValue = value ?? ls.text
   }
   return decl

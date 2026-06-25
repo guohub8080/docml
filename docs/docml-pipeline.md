@@ -275,7 +275,7 @@ interface ResolvedParagraph {
   textAlign: 'left'|'center'|'right'|'justify'
   textIndent: number          // 磅（已换算）
   hangingIndent: number       // 磅
-  lineSpacing: { rule: 'multy'|'exact'; value: number }
+  lineSpacing: { rule: 'multiple'|'exact'; value: number }
   marginTop: number           // 磅
   marginBottom: number        // 磅
 }

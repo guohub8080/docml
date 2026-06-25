@@ -20,7 +20,7 @@ export const DEFAULT_PARAGRAPH: ResolvedParagraph = {
   textAlign: 'justify',
   textIndent: 0, // 实际默认 2em，需按字号换算，见 builtinFor()
   hangingIndent: 0,
-  lineSpacing: { rule: 'multy', value: 1.5 },
+  lineSpacing: { rule: 'multiple', value: 1.5 },
   marginTop: 0,
   marginBottom: 0,
 }

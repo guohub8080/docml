@@ -38,7 +38,7 @@
             </font>
             <paragraph>
                 <line-spacing>
-                    <rule>multy</rule>
+                    <rule>multiple</rule>
                     <value>1.5</value>
                 </line-spacing>
                 <text-align>justify</text-align>
@@ -63,7 +63,7 @@
             <font><font-size>三号</font-size></font>
             <paragraph>
                 <line-spacing>
-                    <rule>multy</rule>
+                    <rule>multiple</rule>
                     <value>1.5</value>
                 </line-spacing>
                 <text-align>justify</text-align>
