@@ -326,6 +326,12 @@ docx 库的单位与 docml 内部不同，导出时换算：
 | 多倍行距 K | `line: K * 240, lineRule: 'auto'` | 240 = 单倍 |
 | 固定/最小行距 N 磅 | `line: N * 20, lineRule: 'exact'/'atLeast'` | twips |
 
+#### 已知限制：文档网格（snapToGrid）
+
+Word 段落属性里有"如果定义了文档网格，则对齐到网格"（`<w:snapToGrid>`），默认勾选。公文排版常需**关闭**它，否则中文行距会被网格干扰。但 docx 库（dolanmiu/docx）**不支持**这个属性（[Issue #584](https://github.com/dolanmiu/docx/issues/584)），v0.1 不做后处理注入。
+
+> 若确需关闭，可在导出的 docx 里用 Word 手动取消勾选，或等 docx 库支持后再补。这属于导出层的已知缺口，不影响 docml 格式定义本身。
+
 ### 6.2 toPdf()（计划中）
 
 两条候选路线，待定：
