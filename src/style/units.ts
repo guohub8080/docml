@@ -1,0 +1,75 @@
+// docml 单位换算 + 中文字号表
+// 对应 docml-spec.md 附录 A
+
+/** 1 厘米 = 28.35 磅 */
+export const CM_TO_PT = 28.3464567
+/** 1 毫米 = 2.835 磅 */
+export const MM_TO_PT = 2.83464567
+
+/** 中文字号名 → 磅（spec 附录 A.2） */
+export const FONT_SIZE_NAME_TO_PT: Record<string, number> = {
+  '初号': 42,
+  '小初': 36,
+  '一号': 26,
+  '小一': 24,
+  '二号': 22,
+  '小二': 18,
+  '三号': 16,
+  '小三': 15,
+  '四号': 14,
+  '小四': 12,
+  '五号': 10.5,
+  '小五': 9,
+}
+
+/**
+ * 解析字号字符串 → 磅。
+ * - 中文字号名（小四）→ 查表
+ * - 裸数字（12）→ 磅
+ */
+export function parseFontSize(raw: string): number {
+  const named = FONT_SIZE_NAME_TO_PT[raw]
+  if (named !== undefined) return named
+  const n = parseFloat(raw)
+  return Number.isNaN(n) ? 12 : n
+}
+
+/**
+ * 解析长度字符串 → 磅。
+ * - `2em`  → 2 × currentFontSize
+ * - `0.5L` → 0.5 × currentLineHeight（单倍行距近似 = 字号 × 1.2）
+ * - `2`    → 2 磅（裸数字）
+ * - `2.54cm` / `28mm` → 换算
+ */
+export function parseLength(
+  raw: string,
+  ctx: { currentFontSize: number; currentLineHeight: number },
+): number {
+  const s = raw.trim()
+  if (s === '') return 0
+
+  // em（字符）
+  const em = /^(-?[\d.]+)em$/.exec(s)
+  if (em) return parseFloat(em[1]) * ctx.currentFontSize
+
+  // L（行）
+  const L = /^(-?[\d.]+)L$/.exec(s)
+  if (L) return parseFloat(L[1]) * ctx.currentLineHeight
+
+  // cm
+  const cm = /^(-?[\d.]+)cm$/.exec(s)
+  if (cm) return parseFloat(cm[1]) * CM_TO_PT
+
+  // mm
+  const mm = /^(-?[\d.]+)mm$/.exec(s)
+  if (mm) return parseFloat(mm[1]) * MM_TO_PT
+
+  // 裸数字 = 磅
+  const n = parseFloat(s)
+  return Number.isNaN(n) ? 0 : n
+}
+
+/** 解析布尔字符串 */
+export function parseBool(raw: string): boolean {
+  return raw.trim() === 'true'
+}
