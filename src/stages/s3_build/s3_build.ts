@@ -10,13 +10,14 @@ import type {
   PageLayout,
   RawFontDecl,
   RawParagraphDecl,
+  ResolvedFont,
   ResolvedStyle,
   StyleRule,
 } from '../../ir/types'
 import { fail, log, ok, type LogEntry, type StageResult } from '../../utils/types'
 import { builtinFor } from '../../style/builtin'
 import { resolveBlockStyle, resolveSpanStyle } from '../../style/merge'
-import { parseLength } from '../../style/units'
+import { parseBool, parseFontSize, parseLength } from '../../style/units'
 import { toDocx } from '../../docx/toDocx'
 
 /**
@@ -183,16 +184,46 @@ function parsePageLayout(node: DocNode): PageLayout {
     if (show !== 'true') {
       layout.pageNumber = null
     } else {
+      // 页码字体：用户指定则解析，否则默认 Times New Roman（页码是阿拉伯数字，用西文字体）
+      const fontNode = pnNode!.children.find(c => c.tag === 'font')
+      const font = fontNode ? resolveFontFromDecl(parseFontDecl(fontNode), DEFAULT_PAGE_NUMBER_FONT) : { ...DEFAULT_PAGE_NUMBER_FONT }
       layout.pageNumber = {
         show: true,
         align: (p('align') as 'left' | 'center' | 'right') ?? 'center',
         position: (p('position') as 'top' | 'bottom') ?? 'bottom',
         start: parseInt(p('start') ?? '1', 10),
+        font,
       }
     }
   }
 
   return layout
+}
+
+/** 页码默认字体：Times New Roman（西文字体，适配阿拉伯数字页码） */
+const DEFAULT_PAGE_NUMBER_FONT: ResolvedFont = {
+  fontFamilyZh: 'Times New Roman',
+  fontFamilyEn: 'Times New Roman',
+  fontSize: 9, // 小五
+  bold: false,
+  italic: false,
+  underline: false,
+  strike: false,
+  color: '#000000',
+}
+
+/** 从 raw 字体声明合并出 ResolvedFont（页码用，缺省取默认） */
+function resolveFontFromDecl(decl: Partial<RawFontDecl>, base: ResolvedFont): ResolvedFont {
+  const out = { ...base }
+  if (decl.fontFamilyZh) out.fontFamilyZh = decl.fontFamilyZh
+  if (decl.fontFamilyEn) out.fontFamilyEn = decl.fontFamilyEn
+  if (decl.fontSize) out.fontSize = parseFontSize(decl.fontSize)
+  if (decl.bold) out.bold = parseBool(decl.bold)
+  if (decl.italic) out.italic = parseBool(decl.italic)
+  if (decl.underline) out.underline = parseBool(decl.underline)
+  if (decl.strike) out.strike = parseBool(decl.strike)
+  if (decl.color) out.color = decl.color
+  return out
 }
 
 // ---------- body 装配 ----------

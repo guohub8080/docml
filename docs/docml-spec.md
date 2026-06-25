@@ -753,7 +753,7 @@ docml 一份文档**只有一个版面**：所有页共用同一套纸张、边�
 | `<align>` | 水平对齐 | `left`/`center`/`right` | `center` |
 | `<position>` | 垂直位置 | `top`（页眉）/ `bottom`（页脚） | `bottom` |
 | `<start>` | 起始页码 | 整数 | `1` |
-| `<font>` | 页码字体/字号 | 见 §6.2 | 沿用 `<body>` 正文字体 |
+| `<font>` | 页码字体/字号 | 见 §6.2 | `Times New Roman` 小五 |
 
 `<font>` 内部的写法和 `<style>` 里完全一致（`<font-size>` `<font-family-zh>` `<font-family-en>` `<bold>` `<color>` 等，见 §6.2），同样接受中文字号名：
 
@@ -770,7 +770,7 @@ docml 一份文档**只有一个版面**：所有页共用同一套纸张、边�
 
 > 省略整个 `<page-number>` 即**不显示页码**——这是缺省行为，纯文字短文常不需要页码。需要时设 `<show>true</show>` 即可。
 >
-> 省略 `<font>` 时，页码沿用 `<body>` 正文字体；省略 `<font>` 的某一项，该项也用正文对应缺省。
+> 省略 `<font>` 时，页码默认用 **Times New Roman 小五**（页码是阿拉伯数字，用西文字体）；省略 `<font>` 的某一项，该项也用此默认。
 
 ### 7.5 整块省略 = 普通 Word 版面
 
