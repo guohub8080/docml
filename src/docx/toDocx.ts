@@ -65,7 +65,7 @@ function alignToType(align: ResolvedParagraph['textAlign']): (typeof AlignmentTy
 /** 行距 rule → docx LineRuleType */
 function lineSpacingToDocx(p: ResolvedParagraph) {
   const ls = p.lineSpacing
-  const out: { line: number; lineRule: 'exact' | 'atLeast' | 'auto'; before?: number; after?: number } = {
+  const out: { line: number; lineRule: 'exact' | 'auto'; before?: number; after?: number } = {
     line: 0,
     lineRule: 'auto',
   }
@@ -73,12 +73,10 @@ function lineSpacingToDocx(p: ResolvedParagraph) {
     // 多倍行距：line 单位是 1/240（240 = 单倍）
     out.line = Math.round(ls.value * 240)
     out.lineRule = 'auto'
-  } else if (ls.rule === 'exact') {
+  } else {
+    // 固定行距：twips
     out.line = ptsToTwips(ls.value)
     out.lineRule = 'exact'
-  } else {
-    out.line = ptsToTwips(ls.value)
-    out.lineRule = 'atLeast'
   }
   if (p.marginTop !== 0) out.before = ptsToTwips(p.marginTop)
   if (p.marginBottom !== 0) out.after = ptsToTwips(p.marginBottom)

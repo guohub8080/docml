@@ -30,10 +30,10 @@ export interface Meta {
 
 // ---------- 物理版面 ----------
 
-/** 行距规则（对应 Word 三种行距） */
-export type LineSpacingRule = 'multy' | 'exact' | 'atLeast'
+/** 行距规则（对应 Word 两种行距：固定 / 多倍） */
+export type LineSpacingRule = 'multy' | 'exact'
 
-/** 已合并的行距（value 已按 rule 换算：multy=倍数，exact/atLeast=磅） */
+/** 已合并的行距（value 已按 rule 换算：multy=倍数，exact=磅） */
 export interface ResolvedLineSpacing {
   rule: LineSpacingRule
   value: number

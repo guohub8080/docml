@@ -275,7 +275,7 @@ interface ResolvedParagraph {
   textAlign: 'left'|'center'|'right'|'justify'
   textIndent: number          // 磅（已换算）
   hangingIndent: number       // 磅
-  lineSpacing: { rule: 'multy'|'exact'|'atLeast'; value: number }
+  lineSpacing: { rule: 'multy'|'exact'; value: number }
   marginTop: number           // 磅
   marginBottom: number        // 磅
 }
@@ -298,7 +298,7 @@ interface ResolvedParagraph {
 
 用 **docx 库**（[dolanmiu/docx](https://github.com/dolanmiu/docx)）序列化为 .docx。docx 本质是 OOXML 的 zip 包，规范体量数千页、必需文件极多——手写不现实也不可靠，直接用成熟库负责打包所有必需文件（`[Content_Types].xml`、`word/styles.xml`、`docProps/*` 等）和 OOXML 细节。
 
-> 为什么用 docx 库？我们 spec 里的难点它全支持：中西文字体分流（`font: { ascii, eastAsia, hAnsi }`）、悬挂缩进（`indent: { hanging }`）、行距三规则（`spacing: { line, lineRule }`）、页边距/纸张（`section.properties`）、页眉页脚页码（`Footer`/`Header` + `PageNumber`）。能用好轮子就不造，导出层薄而可靠。
+> 为什么用 docx 库？我们 spec 里的难点它全支持：中西文字体分流（`font: { ascii, eastAsia, hAnsi }`）、悬挂缩进（`indent: { hanging }`）、行距（多倍/固定，`spacing: { line, lineRule }`）、页边距/纸张（`section.properties`）、页眉页脚页码（`Footer`/`Header` + `PageNumber`）。能用好轮子就不造，导出层薄而可靠。
 >
 > DocIR 已经把样式合并完，导出阶段只是把 IR 机械翻译成 docx 库的 API 调用——IR 是手写的（核心价值所在），导出层用库（避免重复造轮子）。
 
@@ -324,7 +324,7 @@ docx 库的单位与 docml 内部不同，导出时换算：
 | 字号 N 磅 | `size: N * 2` | docx 字号是半磅 |
 | 缩进/边距 N 磅 | twips `N * 20` | 1 磅 = 20 twips |
 | 多倍行距 K | `line: K * 240, lineRule: 'auto'` | 240 = 单倍 |
-| 固定/最小行距 N 磅 | `line: N * 20, lineRule: 'exact'/'atLeast'` | twips |
+| 固定行距 N 磅 | `line: N * 20, lineRule: 'exact'` | twips |
 
 #### 已知限制：文档网格（snapToGrid）
 

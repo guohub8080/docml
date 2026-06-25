@@ -60,7 +60,7 @@ function mergeParagraph(
     out.hangingIndent = parseLength(decl.hangingIndent, ctx)
   }
   if (decl.lineSpacingRule !== undefined) {
-    out.lineSpacing.rule = decl.lineSpacingRule as 'multy' | 'exact' | 'atLeast'
+    out.lineSpacing.rule = decl.lineSpacingRule as 'multy' | 'exact'
   }
   if (decl.lineSpacingValue !== undefined) {
     out.lineSpacing.value = parseFloat(decl.lineSpacingValue)
