@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { writeFileSync, readFileSync } from 'node:fs'
+import { writeFileSync, readFileSync, mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { docmlCompile } from '../src/index'
 import type { DocIR } from '../src/index'
@@ -52,7 +52,9 @@ describe('docml 端到端', () => {
     const compiler = docmlCompile(exampleXml)
     const ir = compiler.getResult() as DocIR
     const bytes = await ir.toDocx()
-    const outPath = resolve(__dirname, '../dist-test/example.docx')
+    const outDir = resolve(__dirname, '../dist-test')
+    mkdirSync(outDir, { recursive: true })
+    const outPath = resolve(outDir, 'example.docx')
     writeFileSync(outPath, bytes)
     // 不断言内容，只确保文件写出成功（人工用 Word/WPS 打开验证）
     expect(bytes.length).toBeGreaterThan(0)
