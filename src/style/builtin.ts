@@ -55,10 +55,10 @@ export function builtinFor(tag: string): ResolvedStyle {
     style.paragraph.textIndent = 0
   } else if (tag === 'h1' || tag === 'h2' || tag === 'h3' || tag === 'h4') {
     // 层级标题：三号、顶格（无首行缩进），按 level 区分字体
-    // h1 黑体、h2 楷体、h3 仿宋_GB2312 加粗、h4 仿宋_GB2312
+    // h1 黑体、h2 楷体加粗、h3 仿宋_GB2312 加粗、h4 仿宋_GB2312
     const fontMap: Record<string, { zh: string; bold: boolean }> = {
       h1: { zh: '黑体', bold: false },
-      h2: { zh: '楷体', bold: false },
+      h2: { zh: '楷体', bold: true },
       h3: { zh: '仿宋_GB2312', bold: true },
       h4: { zh: '仿宋_GB2312', bold: false },
     }
