@@ -20,7 +20,7 @@ export const DEFAULT_PARAGRAPH: ResolvedParagraph = {
   textAlign: 'justify',
   textIndent: 0, // 实际默认 2em，需按字号换算，见 builtinFor()
   hangingIndent: 0,
-  lineSpacing: { rule: 'multiple', value: 1.5 },
+  lineSpacing: { rule: 'multiple', value: 1.3 },
   marginTop: 0,
   marginBottom: 0,
 }
@@ -68,9 +68,13 @@ export function builtinFor(tag: string): ResolvedStyle {
     style.font.bold = f.bold
     style.paragraph.textIndent = 0
   } else if (tag === 'p') {
-    // 正文：首行缩进 2 字符（em 语义，导出走 firstLineChars）
+    // 正文：仿宋_GB2312 / Times New Roman、三号、首行缩进 2 字符
+    style.font.fontFamilyZh = '仿宋_GB2312'
+    style.font.fontFamilyEn = 'Times New Roman'
+    style.font.fontSize = 16 // 三号
+    // 首行缩进 2 字符（em 语义，导出走 firstLineChars）
     style.paragraph.textIndentChars = 2
-    style.paragraph.textIndent = 2 * DEFAULT_FONT.fontSize // fallback 绝对值
+    style.paragraph.textIndent = 2 * style.font.fontSize // fallback 绝对值（32pt）
   }
 
   return style

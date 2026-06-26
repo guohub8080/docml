@@ -98,12 +98,12 @@ export function resolveBlockStyle(
   parentStyle: ResolvedStyle,
   builtin: ResolvedStyle,
 ): ResolvedStyle {
-  // 1. 起点：内置默认
-  let font: ResolvedFont = { ...builtin.font }
+  // 1. 最底层基线：继承父字体（段落属性不继承，spec §4.3）
+  let font: ResolvedFont = { ...parentStyle.font }
   let paragraph: ResolvedParagraph = { ...builtin.paragraph, lineSpacing: { ...builtin.paragraph.lineSpacing } }
 
-  // 2. 字体继承自父（段落属性不继承，spec §4.3）
-  font = { ...font, ...inheritFont(parentStyle.font) }
+  // 2. 内置默认（标签专属，如 p=仿宋/h1=黑体），覆盖继承的基线
+  font = { ...font, ...builtin.font }
 
   // 换算上下文（先按当前已知字号估）
   let ctx = {
