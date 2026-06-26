@@ -51,15 +51,21 @@ function normalize(ordered: RawNode[]): DocNode[] {
   return ordered.flatMap(node => toDocNodes(node))
 }
 
+/**
+ * fast-xml-parser preserveOrder 模式下，每个元素是 { '<tag>': <children数组>, ':@'?: <attrs> }。
+ * 同一父对象里可能混有多个元素 + 一个 ':@'（属主的属性）。
+ * toDocNodes 遍历父对象的所有键，把每个非 ':@'/非 '#text' 键当作一个子元素，
+ * ':@' 键（若有）作为该元素的属性。
+ */
 function toDocNodes(node: RawNode): DocNode[] {
   const out: DocNode[] = []
   for (const [tag, value] of Object.entries(node)) {
-    // 跳过注释节点
-    if (tag === '__comment__' || tag === '#text') continue
+    if (tag === ':@' || tag === '__comment__' || tag === '#text') continue
 
+    // value 是该元素的 children 数组（preserveOrder 模式）
     const children = Array.isArray(value) ? (value as RawNode[]) : []
 
-    // 提取文本与子元素
+    // 收集文本、子元素
     let text = ''
     const elementChildren: DocNode[] = []
     for (const child of children) {
@@ -70,13 +76,13 @@ function toDocNodes(node: RawNode): DocNode[] {
       }
     }
 
-    // 提取属性（fast-xml-parser 把属性放在 ':@' 键里）
+    // 属性：fast-xml-parser 用 '@_' 前缀标属性，去掉前缀
     const attrs: Record<string, string> = {}
-    const firstChild = children[0]
-    if (firstChild && ':@' in firstChild) {
-      const attrObj = (firstChild as { ':@': Record<string, unknown> })[':@']
-      for (const [k, v] of Object.entries(attrObj)) {
-        attrs[k] = String(v)
+    const attrObj = (node as Record<string, unknown>)[':@']
+    if (attrObj && typeof attrObj === 'object') {
+      for (const [k, v] of Object.entries(attrObj as Record<string, unknown>)) {
+        const key = k.startsWith('@_') ? k.slice(2) : k
+        attrs[key] = String(v)
       }
     }
 
