@@ -6,6 +6,9 @@
   "main": "./dist/cjs/index.cjs",
   "module": "./dist/esm/index.mjs",
   "types": "./dist/types/index.d.ts",
+  "bin": {
+    "docml": "./dist/esm/cli.mjs"
+  },
   "exports": {
     ".": {
       "import": "./dist/esm/index.mjs",

@@ -6,6 +6,7 @@ export default defineConfig({
     lib: {
       entry: {
         'index': resolve(__dirname, 'src/index.ts'),
+        'cli': resolve(__dirname, 'src/cli.ts'),
       },
       formats: ['es', 'cjs'],
     },
