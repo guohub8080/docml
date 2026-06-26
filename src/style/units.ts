@@ -82,3 +82,21 @@ export function parseEmToChars(raw: string): number | undefined {
 export function parseBool(raw: string): boolean {
   return raw.trim() === 'true'
 }
+
+/**
+ * 解析行距字符串 → { rule, value }。
+ * - `1.5L` → multiple（行），value=1.5（倍数）
+ * - `28`   → exact（磅），value=28
+ * 即：带 L = 行（multiple），裸数字 = 磅（exact）。与全文单位语义一致。
+ */
+export function parseLineSpacing(
+  raw: string,
+): { rule: 'multiple' | 'exact'; value: number } {
+  const s = raw.trim()
+  const lineMatch = /^(-?[\d.]+)L$/.exec(s)
+  if (lineMatch) {
+    return { rule: 'multiple', value: parseFloat(lineMatch[1]) }
+  }
+  // 裸数字 = 磅
+  return { rule: 'exact', value: parseFloat(s) }
+}

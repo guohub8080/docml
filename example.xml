@@ -32,9 +32,9 @@
     <style>
         <body>
             <font>
-                <font-family-zh>宋体</font-family-zh>
+                <font-family-zh>仿宋_GB2312</font-family-zh>
                 <font-family-en>Times New Roman</font-family-en>
-                <font-size>小四</font-size>
+                <font-size>三号</font-size>
             </font>
             <paragraph>
                 <line-spacing>

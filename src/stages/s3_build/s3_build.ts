@@ -226,12 +226,17 @@ function parseParagraphDecl(node: DocNode): Partial<RawParagraphDecl> {
   if (mt) decl.marginTop = mt
   if (mb) decl.marginBottom = mb
   if (ls) {
-    // 展开式：<line-spacing><rule>multiple</rule><value>1.5</value></line-spacing>
     const rule = ls.children.find(c => c.tag === 'rule')?.text
     const value = ls.children.find(c => c.tag === 'value')?.text
-    // 紧凑式：<line-spacing>1.5</line-spacing>
-    decl.lineSpacingRule = rule ?? 'multiple'
-    decl.lineSpacingValue = value ?? ls.text
+    if (rule && value) {
+      // 展开式：<line-spacing><rule>multiple</rule><value>1.5</value></line-spacing>
+      decl.lineSpacingRule = rule
+      decl.lineSpacingValue = value
+    } else if (ls.text) {
+      // 紧凑式：<line-spacing>1.5L</line-spacing>（带 L=行/multiple）或 <line-spacing>28</line-spacing>（裸数字=磅/exact）
+      // rule 留空，由 merge 时 parseLineSpacing 从 value 后缀推断
+      decl.lineSpacingValue = ls.text
+    }
   }
   return decl
 }

@@ -3,11 +3,11 @@
 
 import type { ResolvedFont, ResolvedParagraph, ResolvedStyle } from '../ir/types'
 
-/** 默认字体（docml 出厂值，spec §6.2 缺省列） */
+/** 默认字体（body 的内置默认 = 正文默认：仿宋_GB2312 / Times New Roman / 三号） */
 export const DEFAULT_FONT: ResolvedFont = {
-  fontFamilyZh: '宋体',
+  fontFamilyZh: '仿宋_GB2312',
   fontFamilyEn: 'Times New Roman',
-  fontSize: 12, // 小四
+  fontSize: 16, // 三号
   bold: false,
   italic: false,
   underline: false,
@@ -42,39 +42,34 @@ export function builtinFor(tag: string): ResolvedStyle {
     paragraph: { ...DEFAULT_PARAGRAPH },
   }
 
-  if (tag === 'title' || tag === 'center-title') {
-    // 主标题：二号、居中
+  if (tag === 'title') {
+    // 主标题：方正小标宋简体、二号、居中
+    style.font.fontFamilyZh = '方正小标宋简体'
     style.font.fontSize = 22
     style.paragraph.textAlign = 'center'
     style.paragraph.textIndent = 0
-  } else if (tag === 'subtitle') {
-    // 副标题：楷体、三号、居中
+  } else if (tag === 'center-title' || tag === 'subtitle') {
+    // 居中标题/副标题：楷体、居中（字号继承三号）
     style.font.fontFamilyZh = '楷体'
-    style.font.fontSize = 16
     style.paragraph.textAlign = 'center'
     style.paragraph.textIndent = 0
   } else if (tag === 'h1' || tag === 'h2' || tag === 'h3' || tag === 'h4') {
-    // 层级标题：三号、顶格（无首行缩进），按 level 区分字体（GB/T 9704 常见取值）
-    // h1 黑体、h2 楷体、h3 仿宋加粗、h4 仿宋
+    // 层级标题：三号、顶格（无首行缩进），按 level 区分字体
+    // h1 黑体、h2 楷体、h3 仿宋_GB2312 加粗、h4 仿宋_GB2312
     const fontMap: Record<string, { zh: string; bold: boolean }> = {
       h1: { zh: '黑体', bold: false },
       h2: { zh: '楷体', bold: false },
-      h3: { zh: '仿宋', bold: true },
-      h4: { zh: '仿宋', bold: false },
+      h3: { zh: '仿宋_GB2312', bold: true },
+      h4: { zh: '仿宋_GB2312', bold: false },
     }
     const f = fontMap[tag]
     style.font.fontFamilyZh = f.zh
-    style.font.fontSize = 16 // 三号
     style.font.bold = f.bold
     style.paragraph.textIndent = 0
   } else if (tag === 'p') {
-    // 正文：仿宋_GB2312 / Times New Roman、三号、首行缩进 2 字符
-    style.font.fontFamilyZh = '仿宋_GB2312'
-    style.font.fontFamilyEn = 'Times New Roman'
-    style.font.fontSize = 16 // 三号
-    // 首行缩进 2 字符（em 语义，导出走 firstLineChars）
+    // 正文：字体继承 body 默认（仿宋_GB2312/三号），首行缩进 2 字符
     style.paragraph.textIndentChars = 2
-    style.paragraph.textIndent = 2 * style.font.fontSize // fallback 绝对值（32pt）
+    style.paragraph.textIndent = 2 * style.font.fontSize // fallback 绝对值
   }
 
   return style
