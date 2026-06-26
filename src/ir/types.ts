@@ -56,10 +56,14 @@ export interface ResolvedFont {
 /** 已合并的段落属性（em/L 已按当前字号/行距换算为磅） */
 export interface ResolvedParagraph {
   textAlign: 'left' | 'center' | 'right' | 'justify'
-  /** 磅（首行缩进，正=缩进，负=凸出） */
+  /** 磅（首行缩进，正=缩进，负=凸出）。缩进用 em 写时此值是 fallback。 */
   textIndent: number
-  /** 磅（悬挂缩进） */
+  /** 首行缩进的字符数（仅当用 em 写时有效，否则 undefined）。导出 docx 用 firstLineChars。 */
+  textIndentChars?: number
+  /** 磅（悬挂缩进）。 */
   hangingIndent: number
+  /** 悬挂缩进的字符数（仅当用 em 写时有效）。 */
+  hangingIndentChars?: number
   lineSpacing: ResolvedLineSpacing
   /** 磅（段前距） */
   marginTop: number

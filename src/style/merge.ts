@@ -9,7 +9,7 @@ import type {
   ResolvedStyle,
   StyleRule,
 } from '../ir/types'
-import { parseBool, parseFontSize, parseLength } from './units'
+import { parseBool, parseEmToChars, parseFontSize, parseLength } from './units'
 import { DEFAULT_FONT, DEFAULT_PARAGRAPH } from './builtin'
 
 /** 浅合并字体：后者的已声明属性覆盖前者 */
@@ -55,9 +55,15 @@ function mergeParagraph(
   }
   if (decl.textIndent !== undefined) {
     out.textIndent = parseLength(decl.textIndent, ctx)
+    const chars = parseEmToChars(decl.textIndent)
+    if (chars !== undefined) out.textIndentChars = chars
+    else delete out.textIndentChars
   }
   if (decl.hangingIndent !== undefined) {
     out.hangingIndent = parseLength(decl.hangingIndent, ctx)
+    const chars = parseEmToChars(decl.hangingIndent)
+    if (chars !== undefined) out.hangingIndentChars = chars
+    else delete out.hangingIndentChars
   }
   if (decl.lineSpacingRule !== undefined) {
     out.lineSpacing.rule = decl.lineSpacingRule as 'multiple' | 'exact'

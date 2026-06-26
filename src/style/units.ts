@@ -69,6 +69,15 @@ export function parseLength(
   return Number.isNaN(n) ? 0 : n
 }
 
+/**
+ * 若 raw 是 em 单位（如 2em），返回字符数（2）；否则返回 undefined。
+ * 用于导出 docx 时区分"按字符缩进"（firstLineChars）与"按绝对值缩进"（firstLine）。
+ */
+export function parseEmToChars(raw: string): number | undefined {
+  const em = /^(-?[\d.]+)em$/.exec(raw.trim())
+  return em ? parseFloat(em[1]) : undefined
+}
+
 /** 解析布尔字符串 */
 export function parseBool(raw: string): boolean {
   return raw.trim() === 'true'

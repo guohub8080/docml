@@ -68,8 +68,9 @@ export function builtinFor(tag: string): ResolvedStyle {
     style.font.bold = f.bold
     style.paragraph.textIndent = 0
   } else if (tag === 'p') {
-    // 正文：首行缩进 2em（按默认字号 12pt → 24pt）
-    style.paragraph.textIndent = 2 * DEFAULT_FONT.fontSize
+    // 正文：首行缩进 2 字符（em 语义，导出走 firstLineChars）
+    style.paragraph.textIndentChars = 2
+    style.paragraph.textIndent = 2 * DEFAULT_FONT.fontSize // fallback 绝对值
   }
 
   return style

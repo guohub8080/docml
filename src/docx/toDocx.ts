@@ -85,8 +85,15 @@ function lineSpacingToDocx(p: ResolvedParagraph) {
 
 /** 缩进 → docx indent（twips） */
 function indentToDocx(p: ResolvedParagraph) {
-  const ind: { firstLine?: number; hanging?: number } = {}
-  if (p.textIndent > 0) ind.firstLine = ptsToTwips(p.textIndent)
+  const ind: { firstLine?: number; firstLineChars?: number; hanging?: number } = {}
+  // 首行缩进：em 写的用字符单位（firstLineChars，字号变缩进自适应），磅写用绝对值
+  if (p.textIndentChars !== undefined && p.textIndentChars > 0) {
+    ind.firstLineChars = Math.round(p.textIndentChars * 100) // OOXML 单位 = 1/100 字符
+    ind.firstLine = ptsToTwips(p.textIndent) // fallback（部分阅读器不认 firstLineChars）
+  } else if (p.textIndent > 0) {
+    ind.firstLine = ptsToTwips(p.textIndent)
+  }
+  // 悬挂缩进：docx 库无 hangingChars，只能绝对值
   if (p.hangingIndent > 0) ind.hanging = ptsToTwips(p.hangingIndent)
   return Object.keys(ind).length > 0 ? ind : undefined
 }
