@@ -11,7 +11,13 @@ export default defineConfig({
       formats: ['es', 'cjs'],
     },
     rollupOptions: {
-      external: ['fast-xml-parser', 'docx'],
+      external: [
+        'fast-xml-parser',
+        'docx',
+        'node:fs',
+        'node:path',
+        'node:url',
+      ],
       output: [
         {
           format: 'es',
