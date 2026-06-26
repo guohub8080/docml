@@ -4,3 +4,4 @@ dist-test
 dist-playground
 *.log
 .DS_Store
+*.docx
