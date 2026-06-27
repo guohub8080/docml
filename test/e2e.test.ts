@@ -59,11 +59,11 @@ describe('docml 端到端', () => {
     expect(title!.resolvedStyle.font.fontFamilyZh).toBe('方正小标宋简体')
   })
 
-  it('把导出的 docx 写到 dist-test/example.docx（人工打开验证）', async () => {
+  it('把导出的 docx 写到 test/example.docx（人工打开验证）', async () => {
     const compiler = await docmlCompile(exampleXml)
     const ir = compiler.getResult() as DocIR
     const bytes = await ir.toDocx()
-    const outDir = resolve(__dirname, '../dist-test')
+    const outDir = resolve(__dirname)
     mkdirSync(outDir, { recursive: true })
     const outPath = resolve(outDir, 'example.docx')
     writeFileSync(outPath, bytes)

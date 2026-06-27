@@ -1,6 +1,5 @@
 node_modules
 dist
-dist-test
 dist-playground
 *.log
 .DS_Store
