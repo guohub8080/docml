@@ -65,7 +65,10 @@ export function builtinFor(tag: string): ResolvedStyle {
     const f = fontMap[tag]
     style.font.fontFamilyZh = f.zh
     style.font.bold = f.bold
-    style.paragraph.textIndent = 0
+    // 两端对齐（justify 继承自默认）+ 首行缩进 2 字符
+    style.paragraph.textAlign = 'justify'
+    style.paragraph.textIndentChars = 2
+    style.paragraph.textIndent = 2 * style.font.fontSize // fallback 绝对值
   } else if (tag === 'p') {
     // 正文：字体继承 body 默认（仿宋_GB2312/三号），首行缩进 2 字符
     style.paragraph.textIndentChars = 2
