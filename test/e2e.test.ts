@@ -4,8 +4,8 @@ import { resolve } from 'node:path'
 import { docmlCompile } from '../src/index'
 import type { DocIR } from '../src/index'
 
-// 读取项目根的 example.xml 作为真实输入
-const exampleXml = readFileSync(resolve(__dirname, '../example.xml'), 'utf-8')
+// 读取同目录的 example.xml 作为真实输入
+const exampleXml = readFileSync(resolve(__dirname, 'example.xml'), 'utf-8')
 
 describe('docml 端到端', () => {
   it('example.xml 能编译成功（无 error）', async () => {

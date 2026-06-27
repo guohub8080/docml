@@ -53,7 +53,7 @@
                 <font-size>二号</font-size>
             </font>
             <paragraph>
-                <line-spacing>1.5</line-spacing>
+                <line-spacing>1.5L</line-spacing>
                 <text-align>center</text-align>
                 <margin-top>0.5L</margin-top>
                 <margin-bottom>0.2L</margin-bottom>
@@ -79,7 +79,7 @@
                 <bold>true</bold>
             </font>
             <paragraph>
-                <line-spacing>1.5</line-spacing>
+                <line-spacing>1.5L</line-spacing>
                 <text-align>left</text-align>
                 <margin-top>0L</margin-top>
                 <margin-bottom>0L</margin-bottom>
