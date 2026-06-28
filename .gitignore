@@ -4,3 +4,4 @@ dist-playground
 *.log
 .DS_Store
 *.docx
+test/dev_temp/
